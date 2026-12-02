@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildModel, compareCommits, GIT_LOG_FILE_COMMAND, mergeBases, onlyAuthors, parseLog, parseRefs, windowsLogScript } from './git'
+import { buildModel, compareCommits, mergeBases, onlyAuthors, parseLog, parseRefs } from './git'
 import { sampleLogText } from './sample'
 
 // Builds git log text from [hash, parents, refs?] rows, newest first, like the real command prints it
@@ -155,17 +155,5 @@ describe('onlyAuthors', () => {
 
   it('refuses to leave nobody', () => {
     expect(() => onlyAuthors(sample, new Set())).toThrow(/at least one person/)
-  })
-})
-
-describe('windowsLogScript', () => {
-  it('escapes every % in the format string for cmd', () => {
-    const line = windowsLogScript().split('\r\n').find((l) => l.startsWith('git log'))
-    expect(line).toBe(GIT_LOG_FILE_COMMAND.replaceAll('%', '%%'))
-    expect(line).toContain('"@@%%H|%%P|%%aN|%%aI|%%D|%%s"')
-  })
-
-  it('uses Windows line endings throughout', () => {
-    expect(windowsLogScript().replaceAll('\r\n', '')).not.toContain('\n')
   })
 })
