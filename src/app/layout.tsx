@@ -18,6 +18,8 @@ export const metadata: Metadata = {
   // shared Stories set their own title and description (see w/[slug]/page.tsx); the image files fill in og:image
   openGraph: { title: SITE_TITLE, description: SITE_DESCRIPTION, siteName: 'Repostory', type: 'website' },
   twitter: { card: 'summary_large_image', title: SITE_TITLE, description: SITE_DESCRIPTION },
+  // Google Search Console ownership check for gitlarp-repostory.vercel.app: keep it, Google re-checks it
+  verification: { google: 'DSok_zwSBRIujrG8t5lftvJzBWLtJW388LKY9bLx7P4' },
 }
 
 export const viewport: Viewport = {
