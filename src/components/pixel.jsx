@@ -41,10 +41,15 @@ const CLIPBOARD_COLORS = { L: 'var(--color-muted)', P: 'var(--color-panel-2)', W
 const POINTER = ['F.......', 'FF......', 'FWF.....', 'FWWF....', 'FWWWF...', 'FWWWWF..', 'FWWFFF..', 'FF.FWF..', 'F...FWF.', '....FF..']
 const POINTER_COLORS = { F: 'var(--color-fg)', W: 'var(--color-panel)' }
 
+// Four-point sparkle (the Story tab): S takes the text colour, so it follows the tab's state
+const SPARKLE = ['...S...', '...S...', '..SSS..', 'SSSSSSS', '..SSS..', '...S...', '...S...']
+const SPARKLE_COLORS = { S: 'currentColor' }
+
 export const PixelLogo = ({ size = 20 }) => <Pixels map={LOGO} colors={LOGO_COLORS} size={size} />
 export const PixelFire = ({ size = 22 }) => <Pixels map={FIRE} colors={FIRE_COLORS} size={size} />
 export const PixelCalendar = ({ size = 20 }) => <Pixels map={CALENDAR} colors={CALENDAR_COLORS} size={size} />
 export const PixelBolt = ({ size = 20 }) => <Pixels map={BOLT} colors={BOLT_COLORS} size={size} />
 export const PixelTerminal = ({ size = 18 }) => <Pixels map={TERMINAL} colors={TERMINAL_COLORS} size={size} />
 export const PixelClipboard = ({ size = 18 }) => <Pixels map={CLIPBOARD} colors={CLIPBOARD_COLORS} size={size} />
+export const PixelSparkle = ({ size = 11 }) => <Pixels map={SPARKLE} colors={SPARKLE_COLORS} size={size} />
 export const PixelPointer = ({ size = 22 }) => <Pixels map={POINTER} colors={POINTER_COLORS} size={size} />
