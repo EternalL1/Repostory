@@ -46,6 +46,31 @@
 
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* The Story tab's idle motion: its gradient flows (constant motion, so linear) and its sparkle twinkles now and
+     then. Both turn off for reduced motion. */
+  --animate-story-flow: story-flow 6s linear infinite;
+  --animate-story-twinkle: story-twinkle 4.5s var(--ease-out-strong) infinite;
+  @keyframes story-flow {
+    /* the gradient is twice the element's width and starts and ends on the same colour, so 200% is one seamless lap */
+    to {
+      background-position: 200% 0;
+    }
+  }
+  @keyframes story-twinkle {
+    0%,
+    84%,
+    100% {
+      transform: scale(1) rotate(0deg);
+    }
+    90% {
+      transform: scale(1.4) rotate(45deg);
+    }
+    /* a quarter turn lands on the same four-point shape, so snapping back to 0deg is invisible */
+    96% {
+      transform: scale(1) rotate(90deg);
+    }
+  }
 }
 
 @layer base {

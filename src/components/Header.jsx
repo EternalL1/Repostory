@@ -12,7 +12,9 @@ export const TABS = [
 // Repostory's mark is pixel art (components/pixel.jsx)
 export const Logo = PixelLogo
 
-const STORY_GRADIENT = 'bg-linear-to-r from-story-a via-story-b to-story-c'
+// Amber → pink → violet and back, twice as wide as the element, flowing sideways
+const STORY_GRADIENT =
+  'bg-[linear-gradient(90deg,var(--color-story-a),var(--color-story-b),var(--color-story-c),var(--color-story-b),var(--color-story-a))] bg-size-[200%_100%] animate-story-flow motion-reduce:animate-none'
 
 const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)' // --ease-out-strong
 const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)' // --ease-in-out-strong
@@ -91,13 +93,15 @@ function StoryLabel({ active, modelKey }) {
               style={{ background: b.color }}
             />
           ))}
-          {/* three wrappers so hover, the pick turn and the load twinkle each own their transform */}
+          {/* nested wrappers so hover, the pick turn, the load twinkle and the idle twinkle each own their transform */}
           <span className="inline-flex transition-transform duration-150 ease-out-strong group-hover:scale-115">
             <span
               className={`inline-flex transition-transform duration-250 ease-out-strong motion-reduce:transition-none ${active ? 'rotate-90' : ''}`}
             >
               <span ref={twinkle} className="inline-flex">
-                <PixelSparkle />
+                <span className="inline-flex animate-story-twinkle motion-reduce:animate-none">
+                  <PixelSparkle />
+                </span>
               </span>
             </span>
           </span>
