@@ -13,29 +13,9 @@
 export const GIT_LOG_COMMAND = 'git log --all --pretty=format:"@@%H|%P|%aN|%aI|%D|%s" --name-only'
 
 // --output writes the file itself, so nothing goes through the clipboard or terminal wrapping, and it skips the
-// UTF-16 that PowerShell's `>` would write
+// UTF-16 that PowerShell's `>` would write. The same line works in PowerShell, cmd, Git Bash and macOS/Linux shells
 export const LOG_FILE = 'repostory-log.txt'
 export const GIT_LOG_FILE_COMMAND = `${GIT_LOG_COMMAND} --output=${LOG_FILE}`
-
-/** A double-click script for Windows: dropped anywhere in a repository, it writes LOG_FILE beside itself and shows it in Explorer. */
-export function windowsLogScript(): string {
-  return [
-    '@echo off',
-    'rem RepoStory: saves this repository\'s history to ' + LOG_FILE + ' for you to drop on the Load page.',
-    'cd /d "%~dp0"',
-    // cmd reads % as a variable, so the format string needs %%
-    `${GIT_LOG_FILE_COMMAND.replaceAll('%', '%%')}`,
-    'if errorlevel 1 (',
-    '  echo.',
-    '  echo Could not read the history. Put this file inside your repository folder and make sure Git is installed.',
-    '  pause',
-    '  exit /b 1',
-    ')',
-    `echo Saved ${LOG_FILE}. Drag it onto the RepoStory page.`,
-    `explorer /select,"%CD%\\${LOG_FILE}"`,
-    '',
-  ].join('\r\n')
-}
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import CommitGraph from '../components/CommitGraph'
-import { GIT_LOG_FILE_COMMAND, LOG_FILE, windowsLogScript } from '../lib/git'
+import { GIT_LOG_FILE_COMMAND, LOG_FILE } from '../lib/git'
 import { parseRepoInput } from '../lib/github'
 import { SAMPLES } from '../lib/samples'
 import { Button, CopyButton, fieldClass } from '../components/ui'
@@ -14,16 +14,6 @@ function sampleSize(text) {
 }
 
 const PREVIEW_ROWS = 13
-
-/** Hands the Windows script over as a download, built from the same command shown on the page. */
-function downloadWindowsScript() {
-  const url = URL.createObjectURL(new Blob([windowsLogScript()], { type: 'application/octet-stream' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = 'repostory-log.cmd'
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
 
 /** Load a public GitHub repository: the server turns it into the same log format as a paste. */
 function GitHubLoader({ onLoad }) {
@@ -128,24 +118,18 @@ export default function LoadPage({ model, error, onLoad, onLoadSample, onOpenGra
             onLoad(text, name.trim() || 'my-repo')
           }}
         >
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2">
             <h2 className="m-0 flex items-center gap-2 text-sm font-medium">
               <PixelTerminal />
               Save your history as a file
             </h2>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <Button onClick={downloadWindowsScript}>Download for Windows</Button>
-              <p className="m-0 min-w-0 flex-1 text-xs text-muted">Put it in your repository folder and double-click it.</p>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <p className="m-0 text-xs text-muted">On Mac or Linux, run this in your repository:</p>
-              <div className="flex items-center gap-2 rounded-lg border border-line-strong bg-panel py-1 pl-3 pr-1">
-                <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap py-1 font-mono text-xs text-subtle">{GIT_LOG_FILE_COMMAND}</code>
-                <CopyButton text={GIT_LOG_FILE_COMMAND} label="Copy command" className="border-transparent bg-transparent" />
-              </div>
+            <p className="m-0 text-xs text-muted">Run this in a terminal opened in your repository folder (the VS Code terminal works):</p>
+            <div className="flex items-center gap-2 rounded-lg border border-line-strong bg-panel py-1 pl-3 pr-1">
+              <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap py-1 font-mono text-xs text-subtle">{GIT_LOG_FILE_COMMAND}</code>
+              <CopyButton text={GIT_LOG_FILE_COMMAND} label="Copy command" className="border-transparent bg-transparent" />
             </div>
             <p className="m-0 text-xs text-muted">
-              Both save <code className="font-mono text-soft">{LOG_FILE}</code> in that folder. Huge history? Add{' '}
+              It saves <code className="font-mono text-soft">{LOG_FILE}</code> in that folder. Huge history? Add{' '}
               <code className="font-mono text-soft">-n 50000</code> to the command for the latest 50,000 commits.
             </p>
           </div>
