@@ -3,7 +3,7 @@
 The story behind a Git repository: its history as a graph, a merge-base finder, team insights, and a tap-through
 Story recap that ends on a poster or a link you can share.
 
-**Live:** https://repostory-mu.vercel.app
+**Live:** https://gitlarp-repostory.vercel.app
 
 Built with **Next.js 16 (App Router) + TypeScript + Tailwind CSS v4** on Vercel, with Neon Postgres for shared Stories.
 
