@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { ImageResponse } from 'next/og'
-import { identiconCells, identiconColor, STORY_LANES } from '../../../components/story/art'
+import { Logo } from '../../../components/Logo'
+import { identiconCells, identiconColor } from '../../../components/story/art'
 import { getShare } from '../../../db/shares'
 import { fmt, isSolo } from '../../../lib/story'
 
@@ -16,8 +17,6 @@ export const generateStaticParams = () => []
 const BG = '#15171c'
 const PANEL = '#0b0d12'
 const LIME = '#b8f34a'
-const LOGO = ['BBB......', 'BBB......', 'BBB......', '.BPP.....', '.B..PPPPP', '.B....PPP', 'GGG...PPP', 'GGG......', 'GGG......']
-const LOGO_COLORS: Record<string, string> = { B: STORY_LANES[0], G: STORY_LANES[1], P: STORY_LANES[2] }
 
 // next/og (Satori) reads TTF, OTF or WOFF only, not the WOFF2 files the app ships. Mona Sans only: Satori can't
 // parse Monaspace Neon's contextual alternates (GSUB lookup type 6) and the whole card fails.
@@ -29,12 +28,6 @@ const Identicon = ({ name, size }: { name: string; size: number }) => (
     {identiconCells(name).flatMap((row: boolean[], y: number) =>
       row.map((on, x) => (on ? <rect key={`${x}-${y}`} x={x + 1} y={y + 1} width="1" height="1" fill={identiconColor(name)} /> : null)),
     )}
-  </svg>
-)
-
-const Logo = ({ size }: { size: number }) => (
-  <svg width={size} height={size} viewBox="0 0 9 9" shapeRendering="crispEdges">
-    {LOGO.flatMap((row, y) => [...row].map((ch, x) => (LOGO_COLORS[ch] ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={LOGO_COLORS[ch]} /> : null)))}
   </svg>
 )
 

@@ -8,16 +8,16 @@ import '@fontsource/monaspace-neon/500.css'
 import '@fontsource/monaspace-neon/700.css'
 import '@fontsource/monaspace-neon/800.css'
 import './globals.css'
-
-// absolute base for share-card URLs: the production domain on Vercel, localhost in development
-const site =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:5173')
+import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from '../lib/site'
 
 export const metadata: Metadata = {
-  metadataBase: new URL(site),
-  title: 'Repostory: the story behind your Git history',
-  description: 'Paste your git log and see its history as a graph, team insights and a tap-through Story you can share.',
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  applicationName: 'Repostory',
+  // shared Stories set their own title and description (see w/[slug]/page.tsx); the image files fill in og:image
+  openGraph: { title: SITE_TITLE, description: SITE_DESCRIPTION, siteName: 'Repostory', type: 'website' },
+  twitter: { card: 'summary_large_image', title: SITE_TITLE, description: SITE_DESCRIPTION },
 }
 
 export const viewport: Viewport = {

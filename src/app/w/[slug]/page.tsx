@@ -17,11 +17,12 @@ const load = cache((slug: string) => getShare(slug))
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const share = await load((await params).slug)
-  if (!share) return { title: 'Story not found · Repostory' }
+  if (!share) return { title: 'Story not found · Repostory', robots: { index: false } }
   const { stats } = share
   const title = `The story of ${stats.name}`
   const description = `${fmt(stats.commits)} commits by ${stats.authors === 1 ? '1 person' : `${stats.authors} people`}, ${stats.range}. Made with Repostory.`
-  return { title: `${title} · Repostory`, description, openGraph: { title, description, type: 'website' }, twitter: { card: 'summary_large_image', title, description } }
+  // a private, expiring link: previews work when it's sent, but it stays out of search results
+  return { title: `${title} · Repostory`, description, robots: { index: false, follow: true }, openGraph: { title, description, type: 'website' }, twitter: { card: 'summary_large_image', title, description } }
 }
 
 export default async function SharedStoryPage({ params }: Props) {
