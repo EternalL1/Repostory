@@ -5,6 +5,8 @@ Story recap that ends on a poster or a link you can share.
 
 **Live:** https://gitlarp-repostory.vercel.app
 
+![The Load tab with the acme-storefront sample: the paste form beside a live preview of its commit graph](docs/screenshot.png)
+
 Built with **Next.js 16 (App Router) + TypeScript + Tailwind CSS v4** on Vercel, with Neon Postgres for shared Stories.
 
 ## What it does
@@ -72,14 +74,7 @@ Histories of any size work: 50,000 commits load in about 0.3 s. For 100,000+ com
 - Product moments are counted as daily totals in Repostory's own database: a repository loaded (sample, pasted log or
   GitHub link), a Story finished, a link shared. Only the event's name and the day are stored.
 
-## Run it locally
-
-```bash
-git clone https://github.com/EternalL1/Repostory.git
-cd Repostory
-npm install
-npm run dev      # http://localhost:5173
-```
+## Development
 
 | Script | What it does |
 | --- | --- |
@@ -298,3 +293,19 @@ Edges point from child to parent, the way Git stores them:
 - **Tips** are sources (in-degree 0); **roots** are sinks (out-degree 0).
 - **Merge-base** = lowest common ancestor of two commits.
 - **Longest path** is found in linear time with dynamic programming over a topological order.
+
+## Support
+
+Questions, bug reports and feature ideas go in [GitHub Issues](https://github.com/EternalL1/Repostory/issues).
+
+## Contributing
+
+Bug reports and ideas are welcome as issues. For a pull request, open an issue first for anything bigger than a small
+fix, so we can agree on the approach. `main` is protected: work on a branch, open a pull request, and it merges once CI
+(typecheck, tests, build) passes and the Vercel preview looks right. Keep changes focused, and add tests for new logic in
+`src/lib/`.
+
+## License
+
+[GPL-3.0](LICENSE). You can use, change and share Repostory; if you distribute a changed version, it must be under the
+GPL too, with its source available.
