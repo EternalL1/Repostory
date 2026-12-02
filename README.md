@@ -16,7 +16,7 @@ Built with **Next.js 16 (App Router) + TypeScript + Tailwind CSS v4** on Vercel,
 
 | Tab | What it does |
 | --- | --- |
-| **Load** | Load a public GitHub repository by link, or paste `git log` output (or drop the file) for private repositories and file stats. Four fictional sample repositories to try. A live preview of the loaded graph sits beside it. |
+| **Load** | Load a public GitHub repository by link, or drop in your `git log` file for private repositories and file stats. Four fictional sample repositories to try. A live preview of the loaded graph sits beside it. |
 | **Graph** | The commit graph with branch lanes: branch and tag rail, search, branch filter, longest path, and a commit inspector. `j` / `k` (or arrows) move the selection, `Esc` clears it. |
 | **Compare** | "Compare A with B" in one line: where they diverged (the merge-base) or that one contains the other, plus the commits only on each side. |
 | **Team** | Commits per person, a weekday × hour heatmap, days with commits and the longest streak, hotspot files and single owners, merge flow between branches. |
@@ -40,29 +40,30 @@ The other tabs keep the whole history.
 ## Get a history in
 
 **From GitHub:** paste `github.com/owner/name` (any page of the repository, or a clone URL) on the Load tab. It loads
-the default branch's newest 2,000 commits plus every branch, with tags and `.mailmap` names. File stats need the pasted
-log (see [Limits](#limits)).
+the default branch's newest 2,000 commits plus every branch, with tags and `.mailmap` names. File stats need your git
+log file (see [Limits](#limits)).
 
-**From your machine:** run this inside the repository and paste the output, or save it to a file and drop it:
+**From your machine:** for private repositories and file stats. Open a terminal in the repository (the VS Code
+terminal works) and run:
 
 ```bash
-# macOS: straight to the clipboard
-git log --all --pretty=format:"@@%H|%P|%aN|%aI|%D|%s" --name-only | pbcopy
+git log --all --pretty=format:"@@%H|%P|%aN|%aI|%D|%s" --name-only --output=repostory-log.txt
 ```
 
-```powershell
-# Windows PowerShell. To save a file, use Out-File -Encoding utf8: older PowerShell's ">" writes UTF-16, which won't load
-git log --all --pretty=format:"@@%H|%P|%aN|%aI|%D|%s" --name-only | Set-Clipboard
-```
+The same line works on macOS, Linux and Windows (PowerShell, cmd or Git Bash). It saves `repostory-log.txt` in that
+folder; drop it on the Load tab or pick it with "Open file…". `--output` makes git write the file itself, so nothing
+passes through the clipboard, and it avoids the UTF-16 file that older PowerShell's `>` writes. Pasting the output
+into the text box still works.
 
 `%aN` applies the repository's [`.mailmap`](https://git-scm.com/docs/gitmailmap), so one person committing under two
 names (say, different git settings on two machines) counts once. Check with `git shortlog -sne --all`.
 
-Histories of any size work: 50,000 commits load in about 0.3 s. For 100,000+ commits, `-n 50000` keeps the newest.
+Histories of any size work: 50,000 commits load in about 0.3 s. For 100,000+ commits, add `-n 50000` to the command
+to keep the newest.
 
 ## Privacy
 
-- A pasted log is read in the browser and never uploaded. Small logs (under ~4 MB) are kept in the browser's storage so
+- A pasted or dropped log is read in the browser and never uploaded. Small logs (under ~4 MB) are kept in the browser's storage so
   a reload brings the repository back.
 - A GitHub link is read by Repostory's server with its own token. Author emails are used there only to apply
   `.mailmap` and are never sent to the browser.
@@ -142,7 +143,7 @@ Mona Sans and Monaspace Neon (OFL), bundled through fontsource.
 ## Limits
 
 - GitHub links: public repositories only, no file stats (hotspots, Files slide), newest 2,000 commits on the default
-  branch plus up to 1,000 from other branches. Pasting the git log has none of these limits.
+  branch plus up to 1,000 from other branches. Your git log file has none of these limits.
 - All GitHub loading shares one token's 5,000 requests an hour (about 150 uncached large repositories); the CDN cache
   covers repeats.
 - Vercel's Hobby plan is for non-commercial use.
