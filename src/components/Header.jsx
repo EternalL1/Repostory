@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { PixelLogo } from './pixel'
+import { PixelLogo, PixelSparkle } from './pixel'
 
 export const TABS = [
   { id: 'load', label: 'Load' },
@@ -12,11 +12,113 @@ export const TABS = [
 // Repostory's mark is pixel art (components/pixel.jsx)
 export const Logo = PixelLogo
 
+const STORY_GRADIENT = 'bg-linear-to-r from-story-a via-story-b to-story-c'
+
+const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)' // --ease-out-strong
+const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)' // --ease-in-out-strong
+// Pixels the sparkle throws off when a Story is ready: out between its points, a little staggered
+const BITS = [
+  { x: -1, y: -1, delay: 0, color: 'var(--color-story-a)' },
+  { x: 1, y: -1, delay: 50, color: 'var(--color-story-b)' },
+  { x: 1, y: 1, delay: 90, color: 'var(--color-story-c)' },
+  { x: -1, y: 1, delay: 30, color: 'var(--color-story-b)' },
+]
+
+/**
+ * Story's label: gradient text at rest, solid on the gradient pill when active (the two layers cross-fade).
+ * The sparkle turns a quarter when the tab is picked (a symmetric star, so it lands on the same shape) and grows a
+ * little on hover. A newly loaded repository plays the one bigger moment: a light sweeps the tab, the sparkle
+ * twinkles as it passes and throws off four pixels. Loads are rare, so that can afford delight; switching tabs
+ * never plays it.
+ */
+function StoryLabel({ active, modelKey }) {
+  const sheen = useRef(null)
+  const twinkle = useRef(null)
+  const bits = useRef([])
+  const seenModel = useRef(modelKey)
+
+  useEffect(() => {
+    if (modelKey === seenModel.current) return
+    seenModel.current = modelKey
+    if (!modelKey || active || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const start = 200
+    sheen.current?.animate([{ transform: 'translateX(-100%)' }, { transform: 'translateX(100%)' }], {
+      duration: 900,
+      delay: start,
+      easing: EASE_IN_OUT,
+    })
+    // the sweep starts slow, so the light reaches the sparkle about 550ms in: the twinkle peaks there
+    twinkle.current?.animate(
+      [
+        { transform: 'scale(1) rotate(0deg)' },
+        { transform: 'scale(1.6) rotate(90deg)', offset: 0.35 },
+        { transform: 'scale(1) rotate(180deg)' },
+      ],
+      { duration: 650, delay: start + 320, easing: EASE_OUT },
+    )
+    BITS.forEach((b, i) =>
+      bits.current[i]?.animate(
+        [
+          { opacity: 1, transform: 'translate(0, 0) scale(1)' },
+          { opacity: 0, transform: `translate(${b.x * 11}px, ${b.y * 10}px) scale(0.6)` },
+        ],
+        { duration: 550, delay: start + 560 + b.delay, easing: EASE_OUT },
+      ),
+    )
+  }, [modelKey, active])
+
+  // arriving, the solid text waits a beat for the sliding pill to get under it; leaving, it goes at once
+  const layer = `col-start-1 row-start-1 transition-opacity duration-200 ease-out-strong ${active ? 'delay-100' : ''}`
+  return (
+    <>
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+        <span
+          ref={sheen}
+          className="absolute inset-0 -translate-x-full"
+          style={{
+            background: 'linear-gradient(105deg, transparent 25%, color-mix(in srgb, var(--color-story-b) 45%, transparent) 50%, transparent 75%)',
+          }}
+        />
+      </span>
+      <span className="relative inline-flex items-center gap-1.5 font-semibold">
+        <span className="relative inline-flex max-sm:hidden">
+          {BITS.map((b, i) => (
+            <span
+              key={i}
+              ref={(el) => { bits.current[i] = el }}
+              aria-hidden="true"
+              className="absolute left-1/2 top-1/2 -ml-[1.5px] -mt-[1.5px] size-[3px] opacity-0"
+              style={{ background: b.color }}
+            />
+          ))}
+          {/* three wrappers so hover, the pick turn and the load twinkle each own their transform */}
+          <span className="inline-flex transition-transform duration-150 ease-out-strong group-hover:scale-115">
+            <span
+              className={`inline-flex transition-transform duration-250 ease-out-strong motion-reduce:transition-none ${active ? 'rotate-90' : ''}`}
+            >
+              <span ref={twinkle} className="inline-flex">
+                <PixelSparkle />
+              </span>
+            </span>
+          </span>
+        </span>
+        <span className="grid">
+          <span className={`${layer} ${STORY_GRADIENT} bg-clip-text text-transparent ${active ? 'opacity-0' : ''}`}>Story</span>
+          <span aria-hidden="true" className={`${layer} ${active ? '' : 'opacity-0'}`}>
+            Story
+          </span>
+        </span>
+      </span>
+    </>
+  )
+}
+
 /** Segmented control: the active pill slides from the previous tab, so the change has a direction. */
-function Tabs({ tab, onTab }) {
+function Tabs({ tab, onTab, model }) {
   const refs = useRef(new Map())
   const [pill, setPill] = useState(null)
   const measured = useRef(false)
+  const modelKey = model ? `${model.name}:${model.stats.commits}` : ''
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -41,7 +143,13 @@ function Tabs({ tab, onTab }) {
             animate ? 'transition-[transform,width] duration-200 ease-out-strong' : ''
           }`}
           style={{ width: pill.w, transform: `translateX(${pill.x}px)` }}
-        />
+        >
+          <span
+            className={`absolute inset-0 rounded-[inherit] ${STORY_GRADIENT} transition-opacity duration-200 ease-out-strong ${
+              tab === 'story' ? '' : 'opacity-0'
+            }`}
+          />
+        </span>
       )}
       {TABS.map((t) => {
         const active = t.id === tab
@@ -52,11 +160,21 @@ function Tabs({ tab, onTab }) {
             type="button"
             aria-current={active ? 'page' : undefined}
             onClick={() => onTab(t.id)}
-            className={`relative min-h-8 cursor-pointer rounded-[7px] px-3.5 text-sm font-medium transition-colors duration-150 ${
-              active ? 'text-fg' : 'text-muted hover:text-subtle'
+            className={`group relative min-h-8 cursor-pointer rounded-[7px] px-3.5 text-sm font-medium transition-colors duration-150 ${
+              t.id === 'story'
+                ? active
+                  ? 'text-story-on'
+                  : 'text-story-a'
+                : active
+                  ? 'text-fg'
+                  : 'text-muted hover:text-subtle'
             }`}
           >
-            {t.label}
+            {t.id === 'story' ? (
+              <StoryLabel active={active} modelKey={modelKey} />
+            ) : (
+              t.label
+            )}
           </button>
         )
       })}
@@ -160,7 +278,7 @@ export default function Header({ tab, onTab, model }) {
           <Logo />
           Repostory
         </div>
-        <Tabs tab={tab} onTab={onTab} />
+        <Tabs tab={tab} onTab={onTab} model={model} />
         {model && (
           <div className="ml-auto flex min-w-0 items-center gap-2 text-xs text-muted max-sm:order-last max-sm:ml-0 max-sm:basis-full">
             <span className="truncate font-mono text-subtle">{model.name}</span>
