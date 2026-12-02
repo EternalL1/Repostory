@@ -110,6 +110,7 @@ production; every other branch gets a preview at `repostory-git-<branch>-eternal
 | `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | all | Neon Postgres for share links. Set by **Storage → Create Database → Neon**. |
 | `CRON_SECRET` | Production | Lets only Vercel's daily job delete expired links. A random string with no trailing newline: `openssl rand -hex 32 \| tr -d '\n'`. |
 | `GITHUB_TOKEN` | Production, Preview | Reads public repositories for GitHub links. A fine-grained token with **Public repositories (read-only)** and no other permissions. It expires: renew it in GitHub and update it here. |
+| `NEXT_PUBLIC_SITE_URL` | Production, Preview | The site's address, `https://gitlarp-repostory.vercel.app`, for canonical URLs, the sitemap, `robots.txt` and preview cards. Without it, Vercel's production URL is used. Built into the site: redeploy after changing it. |
 
 First-time setup:
 
@@ -119,6 +120,22 @@ First-time setup:
 4. **Firewall → Rate limit**: one rule for paths starting with `/api/`, 10 requests a minute per IP, any method. Hobby
    allows one rule; this one covers share links, deletes and GitHub loading.
 5. **Analytics → Enable** (Web Analytics). The `<Analytics />` component in `src/app/layout.tsx` starts reporting then.
+
+The address is `gitlarp-repostory.vercel.app`; the old `repostory-mu.vercel.app` 308-redirects to it (**Settings →
+Domains**).
+
+## Search engines
+
+The site is verified in Google Search Console (the `verification` tag in `src/app/layout.tsx`: keep it, Google
+re-checks it) with `sitemap.xml` submitted.
+
+- `robots.ts` allows the site except `/api/` and `/kpi/`; `sitemap.ts` lists the home page, the only public page.
+- `icon.tsx`, `apple-icon.tsx` and `opengraph-image.tsx` draw the favicon, home-screen icon and home preview card from
+  the pixel logo (`src/components/Logo.tsx`).
+- The home page has a canonical URL and `WebApplication` JSON-LD. Since the app renders in the browser only, a hidden
+  heading and description stand in the server HTML until it loads, so crawlers that don't run JavaScript see text.
+- Shared Stories (`/w/<slug>`) are `noindex`: private, expiring links. They stay allowed in `robots.txt` because X and
+  Slack honour it, and blocking them there would break their preview cards.
 
 ## How it works
 
@@ -180,7 +197,7 @@ counts live in Postgres.
 
 ## Tests
 
-`npm test` runs about 80 Vitest tests:
+`npm test` runs about 90 Vitest tests:
 
 | File | Covers |
 | --- | --- |
@@ -198,8 +215,11 @@ scripts/kpis.mjs             npm run kpis
 drizzle/                     SQL migrations (shares, daily_events)
 src/
   app/
-    layout.tsx               fonts, theme script, metadata
-    page.tsx, ClientApp.tsx  the app, rendered in the browser only
+    layout.tsx               fonts, theme script, metadata, Search Console tag
+    page.tsx, ClientApp.tsx  the app, rendered in the browser only; canonical URL and JSON-LD
+    icon.tsx, apple-icon.tsx favicon and home-screen icon
+    opengraph-image.tsx      the home page's preview card
+    robots.ts, sitemap.ts    robots.txt and sitemap.xml
     api/github/              a public GitHub repository as git log text
     api/shares/              create a share link; DELETE /api/shares/[slug] with its key
     api/cron/cleanup-shares/ daily: deletes expired share links
@@ -222,11 +242,13 @@ src/
     kpi.ts                   sends a product event from the browser
     samples.ts, sample.ts    fictional sample repositories (seeded generators + a hand-written one)
     theme.ts                 lane and status colors for SVG, as CSS variables
+    site.ts                  the site's address, title and description
   components/
     App.jsx                  app shell: the loaded repository, tabs, every page
     CommitGraph.jsx          the graph: SVG lanes behind clickable rows, drawn for the rows on screen
     Header.jsx, ui.jsx       header, tabs, theme toggle, shared UI pieces
     pixel.jsx                pixel-art logo and icons
+    Logo.tsx                 the pixel logo for next/og images (icons, preview cards)
     story/                   slides, CalendarGrid (every calendar layout), pixel art, player context
   tabs/
     LoadPage.jsx  GraphPage.jsx  ComparePage.jsx  TeamPage.jsx  StoryPage.jsx
