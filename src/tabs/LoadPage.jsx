@@ -6,7 +6,7 @@ import { SAMPLES } from '../lib/samples'
 import { storyStats } from '../lib/story'
 import { paintCard } from '../lib/storyImage'
 import { Button, CopyButton, fieldClass, Segmented } from '../components/ui'
-import { PixelClipboard, PixelSparkle, PixelTerminal } from '../components/pixel'
+import { PixelClipboard, PixelTerminal } from '../components/pixel'
 
 /** "462 commits · 8 people", read straight from the generated text (cheaper than building each graph). */
 function sampleSize(text) {
@@ -269,7 +269,6 @@ export default function LoadPage({ model, error, onLoad, onLoadSample, onOpenGra
                 onClick={onPlayStory}
                 className={`press inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-4 text-sm font-semibold shadow-[0_6px_20px_color-mix(in_srgb,var(--color-story-b)_30%,transparent)] ${STORY_FILL}`}
               >
-                <PixelSparkle />
                 Play the Story
               </button>
               <Button variant="ghost" className="min-h-10 px-3" onClick={() => onOpenGraph()}>
