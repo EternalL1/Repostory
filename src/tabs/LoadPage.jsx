@@ -26,20 +26,39 @@ const HEADLINE = ['See', 'how', 'your', 'repository']
 const WORD_STEP = 70 // ms between words
 
 /**
- * A small commit graph under "grew": a line that branches off and merges back, the way a repository grows. On the
- * opening it draws itself after the words land and the commits pop in as the lines reach them; afterwards it's static.
+ * A commit line under "grew" that steps up at each commit, ending higher than it started. On the opening it draws
+ * itself after the words land and each commit pops in as the line reaches it; afterwards it's static.
  */
+// `at`: when the line reaches each commit, worked out from its curve (easeInOutSine over 900ms)
+const CLIMB = [
+  { x: 30, y: 19, at: 290 },
+  { x: 62, y: 15, at: 460 },
+  { x: 94, y: 9, at: 630 },
+]
+const SINE_IN_OUT = 'cubic-bezier(0.37, 0, 0.63, 1)' // easings.net easeInOutSine: a steady pen, not a lunge
+
 function GrewMark({ intro, start }) {
-  const t = (ms) => (intro ? { style: { '--d': `${start + ms}ms` } } : {})
+  const t = (ms) => (intro ? { '--d': `${start + ms}ms` } : {})
   const draw = intro ? 'land-draw' : ''
   const pop = intro ? 'land-pop' : ''
   return (
-    <svg aria-hidden="true" viewBox="0 0 120 20" className="pointer-events-none absolute left-0 top-full w-full overflow-visible">
-      <path d="M3 16H117" pathLength="1" stroke="var(--color-lane-0)" strokeWidth="2.5" strokeLinecap="round" fill="none" className={draw} {...t(0)} />
-      <path d="M24 16C36 16 36 4 48 4H72C84 4 84 16 96 16" pathLength="1" stroke="var(--color-lane-2)" strokeWidth="2.5" strokeLinecap="round" fill="none" className={draw} {...t(220)} />
-      <circle cx="3" cy="16" r="3.5" fill="var(--color-lane-0)" className={pop} {...t(0)} />
-      <circle cx="60" cy="4" r="3.5" fill="var(--color-lane-2)" className={pop} {...t(560)} />
-      <circle cx="117" cy="16" r="3.5" fill="var(--color-lane-0)" className={pop} {...t(760)} />
+    <svg aria-hidden="true" viewBox="0 0 120 22" className="pointer-events-none absolute left-0 top-full w-full overflow-visible">
+      <path
+        d="M3 19H30L44 15H62L78 9H94L117 3"
+        pathLength="1"
+        stroke="var(--color-lane-1)"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill="none"
+        className={draw}
+        style={{ ...t(0), animationDuration: '900ms', animationTimingFunction: SINE_IN_OUT }}
+      />
+      {CLIMB.map((c) => (
+        <circle key={c.x} cx={c.x} cy={c.y} r="3" fill="var(--color-lane-1)" className={pop} style={t(c.at)} />
+      ))}
+      {/* the newest commit, a little bigger */}
+      <circle cx="117" cy="3" r="4" fill="var(--color-lane-1)" className={pop} style={t(880)} />
     </svg>
   )
 }
