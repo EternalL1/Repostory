@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import '../components/story/story.css'
 import { Backdrop } from '../components/story/art'
 import { slidesFor, StoryHold, StoryPaused, Summary } from '../components/story/slides'
@@ -43,7 +43,21 @@ function SlideView({ slide, stats, card, onCard }) {
 }
 
 /** Full-screen story player: auto-advances, tap right/left to move, hold to pause, arrows and Esc on a keyboard. */
-function StoryPlayer({ stats, onClose, shared = false, card = DEFAULT_CARD, onCard = () => {} }) {
+const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)' // --ease-out-strong
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Where the cover card is, relative to the player: the transform that shrinks the player onto it. */
+function toCover(cover, player) {
+  if (!cover || !player) return null
+  const a = cover.getBoundingClientRect()
+  const b = player.getBoundingClientRect()
+  if (!a.width || !b.width) return null
+  const dx = a.left + a.width / 2 - (b.left + b.width / 2)
+  const dy = a.top + a.height / 2 - (b.top + b.height / 2)
+  return `translate(${dx}px, ${dy}px) scale(${a.width / b.width})`
+}
+
+function StoryPlayer({ stats, onClose, origin = null, shared = false, card = DEFAULT_CARD, onCard = () => {} }) {
   const slides = useMemo(() => slidesFor(stats), [stats])
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -56,7 +70,33 @@ function StoryPlayer({ stats, onClose, shared = false, card = DEFAULT_CARD, onCa
   const progress = useRef(0)
   const press = useRef(null)
   const dialog = useRef(null)
+  const shell = useRef(null)
+  const closing = useRef(false)
   const last = index === slides.length - 1
+
+  // the player grows out of the cover card you clicked, the backdrop and side buttons fading in around it
+  useLayoutEffect(() => {
+    const d = dialog.current
+    const around = [...shell.current.children].filter((el) => el !== d)
+    const from = reducedMotion() ? null : toCover(origin?.current, d)
+    if (from) d.animate([{ transform: from, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 350, easing: EASE_OUT })
+    else d.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: EASE_OUT })
+    for (const el of around) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: EASE_OUT })
+  }, [origin])
+
+  // and shrinks back into it, a little quicker than it came. Esc closes at once: keys should feel instant
+  const close = useCallback(() => {
+    if (closing.current) return
+    closing.current = true
+    const d = dialog.current
+    shell.current.style.pointerEvents = 'none'
+    const around = [...shell.current.children].filter((el) => el !== d)
+    const to = reducedMotion() ? null : toCover(origin?.current, d)
+    const opts = { duration: to ? 250 : 150, easing: EASE_OUT, fill: 'forwards' }
+    const anim = d.animate(to ? [{ transform: 'none', opacity: 1 }, { transform: to, opacity: 0 }] : [{ opacity: 1 }, { opacity: 0 }], opts)
+    for (const el of around) el.animate([{ opacity: 1 }, { opacity: 0 }], opts)
+    anim.finished.then(onClose, onClose)
+  }, [origin, onClose])
 
   // a KPI: the Story reached its last slide (once per time it's opened)
   const finished = useRef(false)
@@ -160,7 +200,12 @@ function StoryPlayer({ stats, onClose, shared = false, card = DEFAULT_CARD, onCa
   const roundBtn = `press grid size-9 cursor-pointer place-items-center rounded-full ${light ? 'hover:bg-black/10' : 'hover:bg-white/15'}`
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/85 backdrop-blur-md" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      ref={shell}
+      className="fixed inset-0 z-50 grid place-items-center"
+      onClick={(e) => (e.target === e.currentTarget || e.target.dataset.backdrop) && close()}
+    >
+      <div data-backdrop="true" aria-hidden="true" className="absolute inset-0 bg-black/85 backdrop-blur-md" />
       <button type="button" onClick={() => go(index - 1)} disabled={index === 0} aria-label="Previous" className="press absolute left-[max(16px,calc(50%-min(46dvh,440px)*9/16-72px))] grid size-11 cursor-pointer place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 disabled:invisible max-sm:hidden">
         <ChevronIcon dir="left" />
       </button>
@@ -208,7 +253,7 @@ function StoryPlayer({ stats, onClose, shared = false, card = DEFAULT_CARD, onCa
                 {paused ? <PlayIcon size={18} /> : <PauseIcon />}
               </button>
             )}
-            <button type="button" className={roundBtn} onClick={onClose} aria-label="Close story">
+            <button type="button" className={roundBtn} onClick={close} aria-label="Close story">
               <CloseIcon />
             </button>
           </div>
@@ -417,6 +462,8 @@ export default function StoryPage({ model }) {
 /** The Story's landing: intro, chapters, the summary card, and the player. `shared` = opened from a /w/ link. */
 export function StoryView({ stats, shared = false, people = null, peopleLeftOut = false }) {
   const [open, setOpen] = useState(false)
+  // the player opens out of this card and closes back into it
+  const cover = useRef(null)
   const [saving, setSaving] = useState(false)
   const [sharing, setSharing] = useState(false)
   // the share card's layout and color, picked on the last slide; Save poster here saves the same card
@@ -479,6 +526,7 @@ export function StoryView({ stats, shared = false, people = null, peopleLeftOut 
       </div>
 
       <button
+        ref={cover}
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Play story"
@@ -493,7 +541,7 @@ export function StoryView({ stats, shared = false, people = null, peopleLeftOut 
         </span>
       </button>
 
-      {open && <StoryPlayer stats={stats} shared={shared} card={card} onCard={setCard} onClose={() => setOpen(false)} />}
+      {open && <StoryPlayer stats={stats} origin={cover} shared={shared} card={card} onCard={setCard} onClose={() => setOpen(false)} />}
     </main>
   )
 }
