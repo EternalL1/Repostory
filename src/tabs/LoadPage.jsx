@@ -267,7 +267,7 @@ export default function LoadPage({ model, error, onLoad, onLoadSample, onOpenGra
               </span>
             ))}
             <span {...rise(HEADLINE.length * WORD_STEP)} className={`relative inline-block ${intro ? 'land-word' : ''}`}>
-              grew.
+              grew
               <GrewMark intro={intro} start={HEADLINE.length * WORD_STEP + 380} />
             </span>
           </h1>
