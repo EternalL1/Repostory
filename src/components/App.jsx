@@ -42,12 +42,6 @@ export default function App() {
   const [selected, setSelected] = useState(null)
   const [comparison, setComparison] = useState(() => defaultComparison(model))
   const [error, setError] = useState('')
-  // set by the landing's "Play the Story": the Story tab opens with its player running
-  const [autoplay, setAutoplay] = useState(false)
-  const openTab = (next) => {
-    setAutoplay(false)
-    setTab(next)
-  }
 
   // each tab starts at its top, not wherever the previous tab was scrolled to
   useEffect(() => {
@@ -97,7 +91,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-ink font-sans text-sm leading-normal text-fg">
-      <Header tab={tab} onTab={openTab} model={model} />
+      <Header tab={tab} onTab={setTab} model={model} />
       {tab === 'load' && (
         <LoadPage
           model={model}
@@ -108,16 +102,12 @@ export default function App() {
             if (hash) setSelected(hash)
             setTab('graph')
           }}
-          onPlayStory={() => {
-            setAutoplay(true)
-            setTab('story')
-          }}
         />
       )}
       {tab === 'graph' && <GraphPage model={model} selected={selected} onSelect={setSelected} onSetCompare={setCompareSide} />}
       {tab === 'compare' && <ComparePage model={model} comparison={comparison} onChange={setComparison} />}
       {tab === 'team' && <TeamPage model={model} />}
-      {tab === 'story' && <StoryPage model={model} autoplay={autoplay} />}
+      {tab === 'story' && <StoryPage model={model} />}
     </div>
   )
 }

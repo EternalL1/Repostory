@@ -3,8 +3,6 @@ import CommitGraph from '../components/CommitGraph'
 import { GIT_LOG_FILE_COMMAND, LOG_FILE } from '../lib/git'
 import { parseRepoInput } from '../lib/github'
 import { SAMPLES } from '../lib/samples'
-import { storyStats } from '../lib/story'
-import { paintCard } from '../lib/storyImage'
 import { Button, CopyButton, fieldClass, Segmented } from '../components/ui'
 import { PixelClipboard, PixelTerminal } from '../components/pixel'
 
@@ -20,13 +18,31 @@ const SOURCES = [
   { id: 'github', label: 'GitHub link' },
   { id: 'log', label: 'Git log file' },
 ]
-const PREVIEWS = [
-  { id: 'graph', label: 'Graph' },
-  { id: 'card', label: 'Story card' },
-]
 
 // the opening rises in once per visit; coming back to the tab later shows it at rest
 let introPlayed = false
+
+const HEADLINE = ['See', 'how', 'your', 'repository']
+const WORD_STEP = 70 // ms between words
+
+/**
+ * A small commit graph under "grew": a line that branches off and merges back, the way a repository grows. On the
+ * opening it draws itself after the words land and the commits pop in as the lines reach them; afterwards it's static.
+ */
+function GrewMark({ intro, start }) {
+  const t = (ms) => (intro ? { style: { '--d': `${start + ms}ms` } } : {})
+  const draw = intro ? 'land-draw' : ''
+  const pop = intro ? 'land-pop' : ''
+  return (
+    <svg aria-hidden="true" viewBox="0 0 120 20" className="pointer-events-none absolute left-0 top-full w-full overflow-visible">
+      <path d="M3 16H117" pathLength="1" stroke="var(--color-lane-0)" strokeWidth="2.5" strokeLinecap="round" fill="none" className={draw} {...t(0)} />
+      <path d="M24 16C36 16 36 4 48 4H72C84 4 84 16 96 16" pathLength="1" stroke="var(--color-lane-2)" strokeWidth="2.5" strokeLinecap="round" fill="none" className={draw} {...t(220)} />
+      <circle cx="3" cy="16" r="3.5" fill="var(--color-lane-0)" className={pop} {...t(0)} />
+      <circle cx="60" cy="4" r="3.5" fill="var(--color-lane-2)" className={pop} {...t(560)} />
+      <circle cx="117" cy="16" r="3.5" fill="var(--color-lane-0)" className={pop} {...t(760)} />
+    </svg>
+  )
+}
 
 /** Load a public GitHub repository: the server turns it into the same log format as a paste. */
 function GitHubLoader({ onLoad }) {
@@ -210,36 +226,8 @@ function LogLoader({ error, onLoad }) {
   )
 }
 
-/** The loaded repository's Story card (the Tiles layout), drawn by the same code that saves it. */
-function CardPreview({ model, onPlay }) {
-  const canvas = useRef(null)
-  const stats = useMemo(() => storyStats(model), [model])
-  useEffect(() => {
-    if (canvas.current) paintCard(canvas.current, stats, { layout: 'tiles', palette: 'night' })
-  }, [stats])
-  return (
-    <button
-      type="button"
-      onClick={onPlay}
-      aria-label={`Play the Story of ${model.name}`}
-      className="press group relative mx-auto block w-[270px] max-w-full cursor-pointer overflow-hidden rounded-[16px] shadow-[0_20px_50px_rgba(0,0,0,0.35)] ring-1 ring-line"
-      style={{ aspectRatio: '9 / 16', background: '#15171c' }}
-    >
-      <canvas ref={canvas} aria-hidden="true" className="block h-full w-full" />
-      <span className="absolute inset-0 grid place-items-center bg-black/0 transition-colors duration-200 group-hover:bg-black/35">
-        <span className="grid size-14 scale-90 place-items-center rounded-full bg-white text-black opacity-0 transition-[opacity,transform] duration-200 ease-out-strong group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100">
-          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M7 4.5v15l12-7.5z" fill="currentColor" />
-          </svg>
-        </span>
-      </span>
-    </button>
-  )
-}
-
-export default function LoadPage({ model, error, onLoad, onLoadSample, onOpenGraph, onPlayStory }) {
+export default function LoadPage({ model, error, onLoad, onLoadSample, onOpenGraph }) {
   const [source, setSource] = useState('github')
-  const [preview, setPreview] = useState('graph')
   const samples = useMemo(() => SAMPLES.map((s) => ({ ...s, size: sampleSize(s.text()) })), [])
   const [intro] = useState(() => !introPlayed)
   useEffect(() => {
@@ -253,16 +241,24 @@ export default function LoadPage({ model, error, onLoad, onLoadSample, onOpenGra
     <main className="mx-auto grid max-w-[1240px] grid-cols-1 gap-x-14 gap-y-10 px-4 pb-16 pt-10 sm:px-8 sm:pt-14 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
       <div className="flex min-w-0 flex-col gap-8 lg:row-span-2">
         <div>
-          <h1 {...rise(0)} className={`m-0 text-[clamp(2rem,5vw,2.75rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-balance ${riseClass}`}>
-            See how your repository grew.
+          <h1 className="m-0 pb-4 text-[clamp(2rem,5vw,2.75rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-balance">
+            {HEADLINE.map((w, i) => (
+              <span key={w}>
+                <span {...rise(i * WORD_STEP)} className={intro ? 'land-word' : ''}>{w}</span>{' '}
+              </span>
+            ))}
+            <span {...rise(HEADLINE.length * WORD_STEP)} className={`relative inline-block ${intro ? 'land-word' : ''}`}>
+              grew.
+              <GrewMark intro={intro} start={HEADLINE.length * WORD_STEP + 380} />
+            </span>
           </h1>
-          <p {...rise(80)} className={`m-0 mt-4 text-base leading-relaxed text-soft text-pretty ${riseClass}`}>
+          <p {...rise(360)} className={`m-0 mt-4 text-base leading-relaxed text-soft text-pretty ${riseClass}`}>
             Load a GitHub repository or your git log. Read it as a graph, where branches split and who works on what, then play it back as a
             Story you can share.
           </p>
         </div>
 
-        <section {...rise(160)} aria-label="Load a repository" className={`rounded-xl border border-line bg-panel p-4 sm:p-5 ${riseClass}`}>
+        <section {...rise(440)} aria-label="Load a repository" className={`rounded-xl border border-line bg-panel p-4 sm:p-5 ${riseClass}`}>
           <Segmented options={SOURCES} value={source} onChange={setSource} label="Where the history comes from" className="flex w-full" />
           <div key={source} className="land-swap mt-5">
             {source === 'github' ? <GitHubLoader onLoad={onLoad} /> : <LogLoader error={error} onLoad={onLoad} />}
@@ -277,31 +273,20 @@ export default function LoadPage({ model, error, onLoad, onLoadSample, onOpenGra
             <span className="text-xs tabular-nums text-muted">
               {model.stats.commits} commits · {model.branches.length} branches · {model.authorCount} authors
             </span>
-            <Segmented options={PREVIEWS} value={preview} onChange={setPreview} label="Preview" className="ml-auto" />
           </div>
-          {preview === 'graph' ? (
-            <>
-              <div className="land-swap relative overflow-hidden rounded-xl border border-line bg-panel">
-                <CommitGraph model={model} compact={PREVIEW_ROWS} onSelect={(hash) => onOpenGraph(hash)} />
-                {model.order.length > PREVIEW_ROWS && (
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-24 bg-gradient-to-t from-panel to-transparent" />
-                )}
-              </div>
-              <p className="m-0 text-xs text-muted">Click any commit to open it in the graph.</p>
-            </>
-          ) : (
-            <>
-              <div className="land-swap rounded-xl border border-line bg-panel py-6">
-                <CardPreview model={model} onPlay={onPlayStory} />
-              </div>
-              <p className="m-0 text-xs text-muted">The card a Story ends on, in one of its layouts. Click it to play the Story.</p>
-            </>
-          )}
+          {/* the graph grows in from the top: on the opening, and again whenever a different repository loads */}
+          <div key={`${model.name}:${model.stats.commits}`} {...rise(520)} className="land-grow relative overflow-hidden rounded-xl border border-line bg-panel">
+            <CommitGraph model={model} compact={PREVIEW_ROWS} onSelect={(hash) => onOpenGraph(hash)} />
+            {model.order.length > PREVIEW_ROWS && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-24 bg-gradient-to-t from-panel to-transparent" />
+            )}
+          </div>
+          <p className="m-0 text-xs text-muted">Click any commit to open it in the graph.</p>
         </section>
       )}
 
       {model && (
-        <section aria-labelledby="samplesTitle" className="order-2 min-w-0 lg:order-none">
+        <section {...rise(600)} aria-labelledby="samplesTitle" className={`order-2 min-w-0 lg:order-none ${riseClass}`}>
           <h2 id="samplesTitle" className="m-0 mb-2 text-sm font-semibold">Try a sample</h2>
           <p className="m-0 mb-3 text-xs text-muted">Fictional repositories, generated in your browser.</p>
           <ul className="m-0 list-none border-t border-line p-0">

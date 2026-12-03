@@ -21,9 +21,52 @@ body {
 .land-swap {
   animation: land-fade 160ms var(--ease-out-strong) both;
 }
+/* the headline, a word at a time: up and into focus */
+@keyframes land-word {
+  from { opacity: 0; transform: translateY(0.3em); filter: blur(6px); }
+}
+.land-word {
+  display: inline-block;
+  animation: land-word 650ms var(--ease-out-strong) both;
+  animation-delay: var(--d, 0ms);
+}
+/* the mark under "grew": lines draw (paths use pathLength="1"), commits pop in */
+@keyframes land-draw {
+  from { stroke-dashoffset: 1; }
+}
+.land-draw {
+  stroke-dasharray: 1;
+  animation: land-draw 700ms var(--ease-in-out-strong) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes land-pop {
+  from { opacity: 0; transform: scale(0.4); }
+}
+.land-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: land-pop 320ms var(--ease-out-strong) both;
+  animation-delay: var(--d, 0ms);
+}
+/* the graph preview grows down from its first commit */
+@keyframes land-grow {
+  from { clip-path: inset(0 0 100% 0 round 12px); }
+  to { clip-path: inset(0 0 0 0 round 12px); }
+}
+.land-grow {
+  animation: land-grow 800ms var(--ease-out-strong) both;
+  animation-delay: var(--d, 0ms);
+}
 @media (prefers-reduced-motion: reduce) {
-  .land-rise {
+  .land-rise,
+  .land-word,
+  .land-grow {
     animation-name: land-fade;
     animation-delay: 0ms;
+    filter: none;
+  }
+  .land-draw,
+  .land-pop {
+    animation: none;
   }
 }
