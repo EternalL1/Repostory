@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { COL, laneColor, tint } from '../lib/theme'
 
 // Type scale (after GitHub Primer): 12 meta/data · 14 body · 16 titles · 24 statements, normal letter-spacing.
@@ -21,6 +21,55 @@ export function Button({ variant = 'secondary', className = '', ...props }) {
       className={`press inline-flex min-h-8 cursor-pointer items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40 ${buttonStyles[variant]} ${className}`}
       {...props}
     />
+  )
+}
+
+/**
+ * Two or three choices in one control, like the tab bar: the pill slides to the picked one, so the change has a
+ * direction. `options` are { id, label }.
+ */
+export function Segmented({ options, value, onChange, label, className = '' }) {
+  const refs = useRef(new Map())
+  const [pill, setPill] = useState(null)
+  const measured = useRef(false)
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = refs.current.get(value)
+      if (el) setPill({ x: el.offsetLeft, w: el.offsetWidth })
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [value])
+  // first paint places the pill without animating it in from nowhere
+  const animate = measured.current
+  if (pill) measured.current = true
+  return (
+    <div role="group" aria-label={label} className={`relative inline-flex rounded-[10px] bg-panel-2 p-[3px] ${className}`}>
+      {pill && (
+        <span
+          aria-hidden="true"
+          className={`absolute inset-y-[3px] left-0 rounded-[7px] bg-pill shadow-[0_1px_2px_rgba(0,0,0,0.18),inset_0_0_0_1px_color-mix(in_srgb,var(--color-fg)_8%,transparent)] ${
+            animate ? 'transition-[transform,width] duration-200 ease-out-strong' : ''
+          }`}
+          style={{ width: pill.w, transform: `translateX(${pill.x}px)` }}
+        />
+      )}
+      {options.map((o) => (
+        <button
+          key={o.id}
+          ref={(el) => { if (el) refs.current.set(o.id, el); else refs.current.delete(o.id) }}
+          type="button"
+          aria-pressed={o.id === value}
+          onClick={() => onChange(o.id)}
+          className={`relative min-h-8 flex-1 cursor-pointer whitespace-nowrap rounded-[7px] px-3 text-sm font-medium transition-colors duration-150 ${
+            o.id === value ? 'text-fg' : 'text-muted hover:text-subtle'
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
   )
 }
 
