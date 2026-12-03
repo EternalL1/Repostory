@@ -79,11 +79,6 @@
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
-/* the shine crosses the trophy, then waits: a sweep every 2.8s, like a game item's glint */
-@keyframes story-shine-loop {
-  from { transform: translateX(-120%); }
-  25%, to { transform: translateX(120%); }
-}
 /* turns a quarter as it twinkles, upright (a plus) at its brightest */
 @keyframes story-glint {
   from { opacity: 0; transform: scale(0.4) rotate(-45deg); }
@@ -122,8 +117,7 @@
 .story-shine {
   background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.75) 50%, transparent 65%);
   transform: translateX(-120%);
-  /* each step of the loop eases on its own, so every sweep has the same strong in-out as the first */
-  animation: story-shine-loop 2800ms var(--ease-in-out-strong) infinite backwards;
+  animation: story-shine 700ms var(--ease-in-out-strong) both;
   animation-delay: var(--d, 0ms);
 }
 /* the entrance first; the turn takes over where it ends (both at rotate 0, so there's no jump) */
