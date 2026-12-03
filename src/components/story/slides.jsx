@@ -563,7 +563,7 @@ function Contributors({ s, theme }) {
           </div>
         </div>
         <div className="absolute inset-x-0 bottom-0 text-center" style={{ padding: `0 ${u(9)} ${u(16)}` }}>
-          <Headline delay={700} size={11}>Solo act</Headline>
+          <Headline delay={700} size={11}>Solo Act</Headline>
           <p className="story-rise m-0 truncate font-extrabold" style={{ ...d(800), fontSize: u(7), marginTop: u(2), color: theme.hot }}>{a.name}</p>
           <Sub delay={950}>All {fmt(a.commits)} commits, every one of them yours.</Sub>
         </div>
