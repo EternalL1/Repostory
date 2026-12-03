@@ -1,6 +1,6 @@
 # Repostory
 
-**Find out the story behind your repository through its Git history.**
+**Discover the story behind your repository through its Git history.**
 
 Repostory is a web app that turns any Git repository into a graph and a shareable "Wrapped"-style Story.
 
@@ -12,7 +12,7 @@ Repostory is a web app that turns any Git repository into a graph and a shareabl
 - **Story:** a tap-through recap with your biggest day, longest streak, top contributors, most-changed files and
   languages. It ends with a card you can save or share.
 
-![Repostory: find the story behind your repository. Three Story slides fanned out over the commit graph](docs/hero.png)
+![Repostory: discover the story behind your repository. Three Story slides fanned out over the commit graph](docs/hero.png)
 
 
 Built with **Next.js 16 (App Router) + TypeScript + Tailwind CSS v4** on Vercel, with Neon Postgres for shared Stories.
