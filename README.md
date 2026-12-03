@@ -1,11 +1,20 @@
 # Repostory
 
-The story behind a Git repository: its history as a graph, a merge-base finder, team insights, and a tap-through
-Story recap that ends on a poster or a link you can share.
+**Find out the story behind your repository through its Git history.**
 
-**Live:** https://gitlarp-repostory.vercel.app
+Repostory is a web app that turns any Git repository into a graph and a shareable "Wrapped"-style Story.
 
-![The Load tab with the acme-storefront sample: the paste form beside a live preview of its commit graph](docs/screenshot.png)
+🔗 **Live:** https://gitlarp-repostory.vercel.app
+
+- Paste a public GitHub link, or run one `git log` command for private repos (Mac, Windows and Linux).
+- **Graph:** see where branches split and merge, and who works on what.
+- **Compare:** two branches side by side, with where they split and what's only on each.
+- **Story:** a tap-through recap with your biggest day, longest streak, top contributors, most-changed files and
+  languages. It ends with a card you can save or share.
+
+![Repostory: find the story behind your repository. Three Story slides fanned out over the commit graph](docs/hero.png)
+
+![The Load tab with the acme-storefront sample: the input card beside a live preview of its commit graph](docs/screenshot.png)
 
 <img width="2816" height="1380" alt="Screenshot 2026-12-02 at 19-46-59 Repostory the story behind your Git history" src="https://github.com/user-attachments/assets/37309542-8be1-4e27-9073-805bd12e9cee" />
 
@@ -16,11 +25,11 @@ Built with **Next.js 16 (App Router) + TypeScript + Tailwind CSS v4** on Vercel,
 
 | Tab | What it does |
 | --- | --- |
-| **Load** | Load a public GitHub repository by link, or drop in your `git log` file for private repositories and file stats. Four fictional sample repositories to try. A live preview of the loaded graph sits beside it. |
+| **Load** | One card with a **GitHub link / Git log file** switch: paste a public repository's link, or copy the `git log` command and drop the file it writes (pasting the log works too) for private repositories and file stats. Four fictional sample repositories to try. A live preview of the loaded graph sits beside it. |
 | **Graph** | The commit graph with branch lanes: branch and tag rail, search, branch filter, longest path, and a commit inspector. `j` / `k` (or arrows) move the selection, `Esc` clears it. |
-| **Compare** | "Compare A with B" in one line: where they diverged (the merge-base) or that one contains the other, plus the commits only on each side. |
+| **Compare** | Two branch cards (each with how many commits only it has, who and when) and a swap button. **Side by side** puts the commits only in A and only in B in two columns on one timeline, grouped by day, over a "Split here" card with the merge-base and the merge / rebase commands. **Graph** shows the same comparison on the commit graph. On phones the two sides take turns. |
 | **Team** | Commits per person, a weekday × hour heatmap, days with commits and the longest streak, hotspot files and single owners, merge flow between branches. |
-| **Story** | Full-screen slides to flex your work: commits, the contribution calendar, greenest month, longest streak, when the team works, biggest day, top contributors, most-changed files. Ends on a 1080×1920 poster to save, or a share link (`/w/<slug>`) with its own preview card. |
+| **Story** | Full-screen slides to flex your work: commits, the contribution calendar, greenest month, longest streak, when the team works, a coder card, biggest day, top contributors (or **Solo Act** for one person), most-changed files, languages and the most-used word. Ends on **Your card**: pick a layout (Poster, Tiles, Headline) and a color (Night, Pink, Lime, Blue, Paper), then save it as a 1080×1920 image or share a link (`/w/<slug>`) with its own preview card. The player opens out of the cover card and closes back into it. |
 
 The Story's calendar keeps one square per day at any length:
 
@@ -32,6 +41,21 @@ The Story's calendar keeps one square per day at any length:
 | Over 3 years | One row per year, sliding from the first year down to today |
 
 Viewers can scroll a moving calendar themselves; the Story pauses while they do. The Streak slide opens on the streak.
+
+A slide is left out when the history has too little for it, so a small repository gets a shorter Story rather than
+"your best month: 2 commits":
+
+| Slide | Shown when |
+| --- | --- |
+| Best month | A month has 10 or more commits |
+| Streak | 2 or more days in a row with commits |
+| Biggest day | A day has 3 or more commits |
+| Files | 3 or more files changed (needs file stats) |
+| Languages | Files with a known language (needs file stats) |
+| Word | A first word appears in 3 or more commit messages |
+
+Intro, Commits and Your card are always there. The one-person `dotfiles` sample plays 9 slides; `acme-storefront`
+plays all 13.
 
 **People in this Story** (on the Story tab) picks who the Story is about: × leaves someone out, a click on a name keeps
 only them. The slides, the poster and the share link follow, so a Story about your own work carries no one else's name.
@@ -51,7 +75,7 @@ git log --all --pretty=format:"@@%H|%P|%aN|%aI|%D|%s" --name-only --output=repos
 ```
 
 The same line works on macOS, Linux and Windows (PowerShell, cmd or Git Bash). It saves `repostory-log.txt` in that
-folder; drop it on the Load tab or pick it with "Open file…". `--output` makes git write the file itself, so nothing
+folder; drop it on the Load tab's drop area, or click the area to choose it. `--output` makes git write the file itself, so nothing
 passes through the clipboard, and it avoids the UTF-16 file that older PowerShell's `>` writes. Pasting the output
 into the text box still works.
 
@@ -139,6 +163,14 @@ The theme follows the OS setting; the header button cycles **System → Light �
 values in `@theme static` and overrides them for light. Graph and author colors in `lib/theme.ts` use the same CSS
 variables, and an inline script in `src/app/layout.tsx` applies a saved choice before first paint. Fonts are GitHub's
 Mona Sans and Monaspace Neon (OFL), bundled through fontsource.
+
+## Motion
+
+Motion is kept for moments that are rare or explain a change: the Load page's opening (the headline a word at a time,
+a commit line climbing under "grew", the graph preview growing in, once per visit), the Story tab's highlight, Compare's
+swap, and the Story player opening from its cover card. Tab switches and keyboard actions don't animate. With the OS
+"reduce motion" setting on, movement becomes simple fades. Everyday controls (tabs, switches, presses) settle within
+300 ms; the curves are the strong ease-out and ease-in-out in `theme.css`.
 
 ## Limits
 
