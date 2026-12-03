@@ -6,3 +6,24 @@ body {
   background: var(--color-ink);
   transition: background-color 200ms ease;
 }
+
+/* Load page: the opening rises in once per visit (staggered by --d); a switched panel fades in */
+@keyframes land-rise {
+  from { opacity: 0; transform: translateY(10px); }
+}
+@keyframes land-fade {
+  from { opacity: 0; }
+}
+.land-rise {
+  animation: land-rise 500ms var(--ease-out-strong) both;
+  animation-delay: var(--d, 0ms);
+}
+.land-swap {
+  animation: land-fade 160ms var(--ease-out-strong) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .land-rise {
+    animation-name: land-fade;
+    animation-delay: 0ms;
+  }
+}
