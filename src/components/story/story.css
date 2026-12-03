@@ -74,6 +74,22 @@
 @keyframes story-rays {
   from { opacity: 0; transform: rotate(-20deg) scale(0.9); }
 }
+/* after landing, the rays keep turning, slow enough to read as light rather than motion */
+@keyframes story-rays-turn {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+/* the shine crosses the trophy, then waits: a sweep every 2.8s, like a game item's glint */
+@keyframes story-shine-loop {
+  from { transform: translateX(-120%); }
+  25%, to { transform: translateX(120%); }
+}
+/* turns a quarter as it twinkles, upright (a plus) at its brightest */
+@keyframes story-glint {
+  from { opacity: 0; transform: scale(0.4) rotate(-45deg); }
+  20% { opacity: 1; transform: scale(1) rotate(0deg); }
+  42%, to { opacity: 0; transform: scale(0.4) rotate(45deg); }
+}
 /* the end value is reached at 85% and held: a stepped animation whose clock stops a hair before its end otherwise
    freezes one step short, with the end of the line cut off */
 @keyframes story-banner {
@@ -106,11 +122,20 @@
 .story-shine {
   background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.75) 50%, transparent 65%);
   transform: translateX(-120%);
-  animation: story-shine 700ms var(--ease-in-out-strong) both;
+  /* each step of the loop eases on its own, so every sweep has the same strong in-out as the first */
+  animation: story-shine-loop 2800ms var(--ease-in-out-strong) infinite backwards;
   animation-delay: var(--d, 0ms);
 }
+/* the entrance first; the turn takes over where it ends (both at rotate 0, so there's no jump) */
 .story-rays {
-  animation: story-rays 900ms var(--ease-out-strong) both;
+  animation:
+    story-rays 900ms var(--ease-out-strong) both,
+    story-rays-turn 24s linear 900ms infinite;
+}
+.story-glint {
+  opacity: 0;
+  animation: story-glint 2400ms var(--ease-out-strong) infinite backwards;
+  animation-delay: var(--d, 0ms);
 }
 /* types on in six steps, like a game banner */
 .story-banner {
@@ -234,6 +259,7 @@
 .story-paused .story-trophy,
 .story-paused .story-shine,
 .story-paused .story-rays,
+.story-paused .story-glint,
 .story-paused .story-banner,
 .story-paused .story-block,
 .story-paused .story-backdrop,
@@ -280,7 +306,8 @@
     animation-name: story-fade;
     animation-delay: 0ms !important;
   }
-  .story-spark {
+  .story-spark,
+  .story-glint {
     display: none;
   }
   .story-reveal {
