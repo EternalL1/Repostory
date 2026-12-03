@@ -400,7 +400,7 @@ function PeoplePicker({ people, removed, onChange }) {
   )
 }
 
-export default function StoryPage({ model, autoplay = false }) {
+export default function StoryPage({ model }) {
   const people = useMemo(() => teamStats(model).authors, [model])
   const [removed, setRemoved] = useState(() => new Set())
   useEffect(() => setRemoved(new Set()), [model])
@@ -411,13 +411,12 @@ export default function StoryPage({ model, autoplay = false }) {
     return storyStats(onlyAuthors(model, new Set(keep)))
   }, [model, people, removed])
   const leftOut = removed.size > 0 && people.some((p) => removed.has(p.name))
-  return <StoryView stats={stats} autoplay={autoplay} peopleLeftOut={leftOut} people={<PeoplePicker people={people} removed={removed} onChange={setRemoved} />} />
+  return <StoryView stats={stats} peopleLeftOut={leftOut} people={<PeoplePicker people={people} removed={removed} onChange={setRemoved} />} />
 }
 
 /** The Story's landing: intro, chapters, the summary card, and the player. `shared` = opened from a /w/ link. */
-export function StoryView({ stats, shared = false, people = null, peopleLeftOut = false, autoplay = false }) {
-  // the landing's "Play the Story" arrives here with the player already open
-  const [open, setOpen] = useState(autoplay)
+export function StoryView({ stats, shared = false, people = null, peopleLeftOut = false }) {
+  const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [sharing, setSharing] = useState(false)
   // the share card's layout and color, picked on the last slide; Save poster here saves the same card
