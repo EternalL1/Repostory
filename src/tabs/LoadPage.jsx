@@ -24,8 +24,6 @@ const PREVIEWS = [
   { id: 'graph', label: 'Graph' },
   { id: 'card', label: 'Story card' },
 ]
-// the Story's own gradient (see Header's Story tab), for the one button that leads there
-const STORY_FILL = 'bg-linear-to-r from-story-a via-story-b to-story-c text-story-on'
 
 // the opening rises in once per visit; coming back to the tab later shows it at rest
 let introPlayed = false
@@ -262,26 +260,9 @@ export default function LoadPage({ model, error, onLoad, onLoadSample, onOpenGra
             Load a GitHub repository or your git log. Read it as a graph, where branches split and who works on what, then play it back as a
             Story you can share.
           </p>
-          {model && (
-            <div {...rise(160)} className={`mt-6 flex flex-wrap items-center gap-2 ${riseClass}`}>
-              <button
-                type="button"
-                onClick={onPlayStory}
-                className={`press inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-4 text-sm font-semibold shadow-[0_6px_20px_color-mix(in_srgb,var(--color-story-b)_30%,transparent)] ${STORY_FILL}`}
-              >
-                Play the Story
-              </button>
-              <Button variant="ghost" className="min-h-10 px-3" onClick={() => onOpenGraph()}>
-                Open the graph →
-              </Button>
-              <span className="basis-full text-xs text-muted">
-                Showing <span className="font-mono text-soft">{model.name}</span>. Load your own below.
-              </span>
-            </div>
-          )}
         </div>
 
-        <section {...rise(240)} aria-label="Load a repository" className={`rounded-xl border border-line bg-panel p-4 sm:p-5 ${riseClass}`}>
+        <section {...rise(160)} aria-label="Load a repository" className={`rounded-xl border border-line bg-panel p-4 sm:p-5 ${riseClass}`}>
           <Segmented options={SOURCES} value={source} onChange={setSource} label="Where the history comes from" className="flex w-full" />
           <div key={source} className="land-swap mt-5">
             {source === 'github' ? <GitHubLoader onLoad={onLoad} /> : <LogLoader error={error} onLoad={onLoad} />}
