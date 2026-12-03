@@ -15,6 +15,10 @@
 @keyframes story-cell {
   from { opacity: 0; transform: scale(0.4); }
 }
+/* Languages: each segment of the bar fills from the left */
+@keyframes story-bar {
+  from { transform: scaleX(0); }
+}
 @keyframes story-grow {
   from { transform: scaleY(0); }
   to { transform: scaleY(1); }
@@ -36,6 +40,11 @@
 /* calendar squares pop in, column by column via --d */
 .story-cell {
   animation: story-cell 420ms var(--ease-out-strong) both;
+  animation-delay: var(--d, 0ms);
+}
+.story-bar {
+  transform-origin: 0 50%;
+  animation: story-bar 500ms var(--ease-out-strong) both;
   animation-delay: var(--d, 0ms);
 }
 .story-grow {
@@ -231,6 +240,7 @@
 .story-paused .story-rise,
 .story-paused .story-pop,
 .story-paused .story-grow,
+.story-paused .story-bar,
 .story-paused .story-cell {
   animation-play-state: paused;
 }
@@ -242,6 +252,7 @@
   .story-pop,
   .story-cell,
   .story-grow,
+  .story-bar,
   .story-backdrop {
     animation-delay: 0ms !important;
   }
@@ -252,7 +263,8 @@
   .story-trophy,
   .story-rays,
   .story-banner,
-  .story-block {
+  .story-block,
+  .story-bar {
     animation-name: story-fade;
     animation-delay: 0ms !important;
   }

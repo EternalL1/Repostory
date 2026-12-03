@@ -2,7 +2,7 @@
 // our domain, so every string from the user's repo (repo name, people, paths, branches) has a hard length limit, and
 // everything Repostory itself words (persona, weekday, month) must be one of its own values.
 import { z } from 'zod'
-import { BUSIEST_PEOPLE, type StorySnapshot } from '../lib/story'
+import { BUSIEST_PEOPLE, LANGUAGES, type StorySnapshot, TOP_LANGUAGES } from '../lib/story'
 
 /** Bump when StorySnapshot changes shape; getShare upgrades or refuses older rows. */
 export const SNAPSHOT_VERSION = 1
@@ -63,6 +63,8 @@ export const snapshotSchema = z.object({
   hotspots: z.array(z.object({ path: text(300).min(1), changes: count, authors: count })).max(5),
   // the opening word of commit subjects, as leadWord() picks it: one lowercase word
   topWord: z.object({ word: z.string().regex(/^[a-z][a-z'-]{0,24}$/), count }).nullable(),
+  // came later: shares made before languages have none, and the Story skips the slide
+  languages: z.array(z.object({ name: z.enum(LANGUAGES as [string, ...string[]]), share: ratio })).max(TOP_LANGUAGES).default([]),
   merges: count,
   branches: count,
   tags: count,

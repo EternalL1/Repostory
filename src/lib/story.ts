@@ -31,6 +31,72 @@ export function persona(hour: number): { name: string; line: string } {
   return { name: 'Evening Hacker', line: 'One more commit before dinner.' }
 }
 
+// Programming languages by file extension. Prose, data and config (Markdown, JSON, YAML, lock files) are left out,
+// as GitHub leaves them out of a repository's languages. The names are Repostory's own words in a share link.
+const EXTENSIONS: Record<string, string> = {
+  ts: 'TypeScript', tsx: 'TypeScript', mts: 'TypeScript', cts: 'TypeScript',
+  js: 'JavaScript', jsx: 'JavaScript', mjs: 'JavaScript', cjs: 'JavaScript',
+  py: 'Python', go: 'Go', rs: 'Rust', java: 'Java', kt: 'Kotlin', kts: 'Kotlin', swift: 'Swift',
+  c: 'C', h: 'C', cpp: 'C++', cc: 'C++', cxx: 'C++', hpp: 'C++', hh: 'C++', cs: 'C#',
+  rb: 'Ruby', php: 'PHP', dart: 'Dart', scala: 'Scala', ex: 'Elixir', exs: 'Elixir', hs: 'Haskell',
+  lua: 'Lua', luau: 'Luau', zig: 'Zig', sh: 'Shell', bash: 'Shell', zsh: 'Shell', ps1: 'PowerShell',
+  html: 'HTML', htm: 'HTML', css: 'CSS', scss: 'CSS', sass: 'CSS', less: 'CSS',
+  vue: 'Vue', svelte: 'Svelte', sql: 'SQL',
+}
+export const LANGUAGES = [...new Set(Object.values(EXTENSIONS))]
+
+/** The language a file is written in, from its extension, or '' for prose, data, config and unknown files. */
+export function languageOf(path: string): string {
+  const name = path.split('/').pop() || ''
+  const dot = name.lastIndexOf('.')
+  if (dot <= 0) return ''
+  return EXTENSIONS[name.slice(dot + 1).toLowerCase()] || ''
+}
+
+/** File changes below this, and the languages are too thin to say anything (a docs repo, or a load without files). */
+export const MIN_CODE_CHANGES = 10
+/** Languages a Story names; the rest are folded into the last share. */
+export const TOP_LANGUAGES = 5
+
+/** The top languages by share of code file changes (each file changed in each commit counts once). */
+function languagesOf(model: Model): { name: string; share: number }[] {
+  const by = new Map<string, number>()
+  let total = 0
+  for (const c of model.order) {
+    for (const f of c.files) {
+      const lang = languageOf(f)
+      if (!lang) continue
+      by.set(lang, (by.get(lang) || 0) + 1)
+      total++
+    }
+  }
+  if (total < MIN_CODE_CHANGES) return []
+  return [...by]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, TOP_LANGUAGES)
+    .map(([name, n]) => ({ name, share: n / total }))
+}
+
+/**
+ * A word for what kind of history this is, with the number behind it. Not a ranking: Repostory sees one repository,
+ * so it can't say how it compares, only what it is. Worked out from fields every share has, old ones included.
+ */
+export function badge(s: Pick<StoryStats, 'commits' | 'spanDays' | 'lateNight' | 'weekendShare' | 'authors' | 'top' | 'perDay' | 'cal'>): { name: string; line: string } {
+  const streak = s.cal?.streak.len ?? 0
+  const active = s.cal?.activeDays ?? 0
+  const lead = s.top[0]?.share ?? 1
+  if (streak >= 30) return { name: 'Marathon', line: `${fmt(streak)} days in a row without a break.` }
+  if (s.commits >= 20 && s.lateNight / s.commits >= 0.25) return { name: 'Night Shift', line: `${pct(s.lateNight / s.commits)}% of commits after 10 pm.` }
+  if (s.commits >= 20 && s.weekendShare >= 0.35) return { name: 'Weekend Warrior', line: `${pct(s.weekendShare)}% of commits on weekends.` }
+  if (s.authors >= 5 && lead < 0.5) return { name: 'Team Effort', line: `${fmt(s.authors)} people, and no one made half of it.` }
+  if (s.perDay >= 5) return { name: 'Full Throttle', line: `${s.perDay.toFixed(1)} commits a day, on average.` }
+  if (s.spanDays >= 730) return { name: 'Long Haul', line: `${Math.floor(s.spanDays / 365)} years and still going.` }
+  if (s.spanDays >= 14 && active / s.spanDays >= 0.5) return { name: 'Steady Hand', line: `Commits on ${pct(active / s.spanDays)}% of all days.` }
+  if (s.authors === 1) return { name: 'Solo Builder', line: `All ${fmt(s.commits)} commits, one person.` }
+  return { name: 'Builders', line: `${fmt(s.commits)} commits from ${fmt(s.authors)} people.` }
+}
+const pct = (x: number) => (x > 0 && x < 0.01 ? '<1' : String(Math.round(x * 100)))
+
 const pad2 = (n: number) => String(n).padStart(2, '0')
 const WD_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const dayTs = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10))
@@ -313,6 +379,7 @@ export function storyStats(model: Model) {
     files: team.fileCount,
     hotspots: team.hotspots.slice(0, 5).map((f) => ({ path: f.path, changes: f.changes, authors: f.authors.length })),
     topWord: topWord ? { word: topWord[0], count: topWord[1] } : null,
+    languages: languagesOf(model),
     merges: model.stats.merges,
     branches: model.branches.length,
     tags: model.tags.length,

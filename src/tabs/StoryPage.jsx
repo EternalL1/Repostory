@@ -8,7 +8,7 @@ import { namesInShare, storyStats, toSnapshot } from '../lib/story'
 import { teamStats } from '../lib/team'
 import { count } from '../lib/kpi'
 import { deleteLink, rememberToken } from '../lib/shareTokens'
-import { savePoster } from '../lib/storyImage'
+import { DEFAULT_CARD, savePoster } from '../lib/storyImage'
 
 const DURATION = 6500 // ms per slide, unless the slide sets its own (a calendar or a list needs longer)
 const HOLD_MS = 220 // a press longer than this pauses instead of moving on
@@ -32,18 +32,18 @@ const isLight = (hex) => {
 }
 
 /** One slide on its card: color, backdrop, content. Re-keyed per slide so the entrance plays every time. */
-function SlideView({ slide, stats }) {
+function SlideView({ slide, stats, card, onCard }) {
   const { theme, backdrop, render: Render } = slide
   return (
     <div className="absolute inset-0 overflow-hidden" style={{ background: theme.bg, color: theme.fg }}>
       {backdrop && <Backdrop {...backdrop} />}
-      <Render s={stats} theme={theme} />
+      <Render s={stats} theme={theme} card={card} onCard={onCard} />
     </div>
   )
 }
 
 /** Full-screen story player: auto-advances, tap right/left to move, hold to pause, arrows and Esc on a keyboard. */
-function StoryPlayer({ stats, onClose, shared = false }) {
+function StoryPlayer({ stats, onClose, shared = false, card = DEFAULT_CARD, onCard = () => {} }) {
   const slides = useMemo(() => slidesFor(stats), [stats])
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -147,7 +147,7 @@ function StoryPlayer({ stats, onClose, shared = false }) {
   const save = async () => {
     setSaving(true)
     try {
-      await savePoster(stats)
+      await savePoster(stats, card)
     } finally {
       setSaving(false)
     }
@@ -184,7 +184,7 @@ function StoryPlayer({ stats, onClose, shared = false }) {
       >
         <StoryPaused.Provider value={paused || held || exploring > 0}>
           <StoryHold.Provider value={hold}>
-            <SlideView key={slide.id} slide={slide} stats={stats} />
+            <SlideView key={slide.id} slide={slide} stats={stats} card={card} onCard={onCard} />
           </StoryHold.Provider>
         </StoryPaused.Provider>
 
@@ -312,6 +312,7 @@ function SharePanel({ stats, onClose, peopleLeftOut = false }) {
         {names.length > 0 && <li>{names.length === 1 ? '1 name' : `${names.length} names`}: <span className="text-fg">{list(names)}</span></li>}
         {stats.hotspots.length > 0 && <li>{stats.hotspots.length === 1 ? '1 file path' : `${stats.hotspots.length} file paths`}: <span className="break-all font-mono text-xs text-fg">{list(stats.hotspots.map((f) => f.path))}</span></li>}
         {stats.topWord && <li>the most common first word of a commit message, <span className="text-fg">“{stats.topWord.word}”</span></li>}
+        {stats.languages.length > 0 && <li>the top languages by file type, <span className="text-fg">{list(stats.languages.map((l) => l.name))}</span></li>}
         {stats.flow && <li>the busiest branch flow, <span className="font-mono text-xs text-fg">{stats.flow.from} → {stats.flow.into}</span></li>}
         <li>counts, dates and times: commits, days, streaks, hours, the biggest day's first and last commit</li>
       </ul>
@@ -418,12 +419,14 @@ export function StoryView({ stats, shared = false, people = null, peopleLeftOut 
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [sharing, setSharing] = useState(false)
+  // the share card's layout and color, picked on the last slide; Save poster here saves the same card
+  const [card, setCard] = useState(DEFAULT_CARD)
   const chapters = useMemo(() => slidesFor(stats), [stats])
 
   const save = async () => {
     setSaving(true)
     try {
-      await savePoster(stats)
+      await savePoster(stats, card)
     } finally {
       setSaving(false)
     }
@@ -490,7 +493,7 @@ export function StoryView({ stats, shared = false, people = null, peopleLeftOut 
         </span>
       </button>
 
-      {open && <StoryPlayer stats={stats} shared={shared} onClose={() => setOpen(false)} />}
+      {open && <StoryPlayer stats={stats} shared={shared} card={card} onCard={setCard} onClose={() => setOpen(false)} />}
     </main>
   )
 }

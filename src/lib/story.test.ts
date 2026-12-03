@@ -3,7 +3,7 @@ import { buildModel, type Model } from './git'
 import { SAMPLES } from './samples'
 import { onlyAuthors } from './git'
 import { dayStats } from './team'
-import { BUSIEST_PEOPLE, calendar, clock12, clock12Of, calendarFrom, calendarLayout, dailyCounts, fileLabels, fromSnapshot, MONTHS, isSolo, namesInShare, storyStats, summaryLabels, toSnapshot } from './story'
+import { badge, BUSIEST_PEOPLE, calendar, clock12, clock12Of, calendarFrom, calendarLayout, dailyCounts, fileLabels, fromSnapshot, languageOf, MONTHS, isSolo, namesInShare, storyStats, summaryLabels, toSnapshot } from './story'
 
 // ── the calendar exactly as it was computed before shares stored daily counts (characterization reference) ──
 const DAY_MS = 86_400_000
@@ -232,5 +232,47 @@ describe('clock12', () => {
     expect(clock12(9, 5)).toBe('9:05 AM')
     expect(clock12Of('20:31')).toBe('8:31 PM')
     expect(clock12Of('00:07')).toBe('12:07 AM')
+  })
+})
+
+describe('languages', () => {
+  it('reads a language from the file extension, and skips prose, data and config', () => {
+    expect(['src/App.tsx', 'lib/x.MJS', 'main.go', 'a/b/c.rs', 'Program.cs', 'style.scss'].map(languageOf)).toEqual(['TypeScript', 'JavaScript', 'Go', 'Rust', 'C#', 'CSS'])
+    expect(['README.md', 'package.json', '.github/ci.yml', 'Makefile', '.env', 'yarn.lock'].map(languageOf)).toEqual(['', '', '', '', '', ''])
+  })
+
+  it('ranks the languages by file changes, with shares that add up', () => {
+    const sample = SAMPLES.find((x) => x.id === 'storefront')!
+    const langs = storyStats(buildModel(sample.text(), sample.name)).languages
+    expect(langs[0].name).toBe('TypeScript')
+    expect(langs.map((l) => l.share)).toEqual([...langs.map((l) => l.share)].sort((a, b) => b - a))
+    expect(langs.reduce((n, l) => n + l.share, 0)).toBeCloseTo(1)
+  })
+
+  it('names none when there is too little code to say (no files, or a handful)', () => {
+    const log = (files: string[]) => `@@a1||Ana|2026-10-01T09:00:00+08:00||start\n${files.join('\n')}`
+    expect(storyStats(buildModel(log([]), 'x')).languages).toEqual([])
+    expect(storyStats(buildModel(log(['a.ts', 'b.ts', 'README.md']), 'x')).languages).toEqual([])
+  })
+})
+
+describe('badge', () => {
+  const base = { commits: 100, spanDays: 100, lateNight: 0, weekendShare: 0, authors: 2, top: [{ share: 0.6 }], perDay: 1, cal: { streak: { len: 3 }, activeDays: 20 } }
+  const b = (over: object) => badge({ ...base, ...over } as unknown as Parameters<typeof badge>[0]).name
+
+  it('describes the history from its own numbers, the most telling first', () => {
+    expect(b({ cal: { streak: { len: 31 }, activeDays: 40 }, lateNight: 90 })).toBe('Marathon')
+    expect(b({ lateNight: 30 })).toBe('Night Shift')
+    expect(b({ weekendShare: 0.4 })).toBe('Weekend Warrior')
+    expect(b({ authors: 6, top: [{ share: 0.3 }] })).toBe('Team Effort')
+    expect(b({ perDay: 6 })).toBe('Full Throttle')
+    expect(b({ spanDays: 800 })).toBe('Long Haul')
+    expect(b({ cal: { streak: { len: 3 }, activeDays: 60 } })).toBe('Steady Hand')
+    expect(b({ authors: 1, top: [{ share: 1 }] })).toBe('Solo Builder')
+    expect(b({})).toBe('Builders')
+  })
+
+  it('works on a Story without a calendar (no dates)', () => {
+    expect(b({ cal: null })).toBe('Builders')
   })
 })
