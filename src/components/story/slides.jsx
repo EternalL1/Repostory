@@ -541,6 +541,24 @@ const PODIUM = [
 ]
 
 /** Who made this: a podium for the top three, or an achievement when one person made all of it. */
+// glints around the solo trophy: x, y and size in cqw, and when each first twinkles (they repeat from there)
+const GLINTS = [
+  { x: 24, y: 40, size: 8, d: 1000 },
+  { x: 74, y: 52, size: 6, d: 1600 },
+  { x: 30, y: 78, size: 5.5, d: 2200 },
+  { x: 72, y: 80, size: 7, d: 1300 },
+]
+
+/** A pixel glint: a plus with a white core, the way game items sparkle. */
+function Glint({ size, color }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 5 5" shapeRendering="crispEdges" aria-hidden="true" style={{ display: 'block' }}>
+      <path d="M2 0h1v5H2zM0 2h5v1H0z" fill={color} />
+      <path d="M2 2h1v1H2z" fill="#fff" />
+    </svg>
+  )
+}
+
 function Contributors({ s, theme }) {
   const top = s.top.slice(0, 3)
   if (top.length < 2) {
@@ -562,6 +580,11 @@ function Contributors({ s, theme }) {
             <div aria-hidden="true" className="story-shine absolute inset-0" style={d(900)} />
           </div>
         </div>
+        {GLINTS.map((g) => (
+          <div key={g.x} className="story-glint absolute" style={{ ...d(g.d), left: u(g.x), top: u(g.y), marginLeft: u(-g.size / 2), marginTop: u(-g.size / 2) }}>
+            <Glint size={u(g.size)} color={theme.hot} />
+          </div>
+        ))}
         <div className="absolute inset-x-0 bottom-0 text-center" style={{ padding: `0 ${u(9)} ${u(16)}` }}>
           <Headline delay={700} size={11}>Solo Act</Headline>
           <p className="story-rise m-0 truncate font-extrabold" style={{ ...d(800), fontSize: u(7), marginTop: u(2), color: theme.hot }}>{a.name}</p>
