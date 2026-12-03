@@ -3,7 +3,8 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { PixelLogo } from '../pixel'
 import { clock12, clock12Of, fileLabels, fmt, isSolo, MONTHS, persona, summaryLabels } from '../../lib/story'
-import { Identicon } from './art'
+import { Identicon, LANGUAGE_COLORS, STORY_LANES } from './art'
+import CardPicker from './CardPicker'
 import CalendarGrid, { GREENS } from './CalendarGrid'
 import { StoryHold, StoryPaused } from './context'
 import { Mascot, MASCOTS, PixelFlame, PixelLog, PixelPage, PixelSky, PixelTrophy } from './pixelArt'
@@ -90,15 +91,18 @@ function Intro({ s }) {
   )
 }
 
+// Number slides open on their line, then the number lands a beat later: the pause is the suspense
+const BEAT = 650
+
 function Commits({ s }) {
-  const n = useCountUp(s.commits)
+  const n = useCountUp(s.commits, 1200, BEAT + 100)
   const pace = s.perDay >= 1 ? `That's ${s.perDay.toFixed(1)} a day, every day.` : `One every ${Math.round(1 / s.perDay)} days. Slow and steady.`
   return (
     <Center>
       <Headline>{isSolo(s) ? 'You shipped' : 'This repo shipped'}</Headline>
-      <Big>{fmt(n)}</Big>
-      <Headline delay={250} size={7}>commits in {fmt(s.spanDays)} days</Headline>
-      <Sub delay={700}>{pace}</Sub>
+      <Big delay={BEAT}>{fmt(n)}</Big>
+      <Headline delay={BEAT + 250} size={7}>commits in {fmt(s.spanDays)} days</Headline>
+      <Sub delay={BEAT + 700}>{pace}</Sub>
     </Center>
   )
 }
@@ -187,15 +191,15 @@ const LIMES = ['rgba(10,40,0,0.10)', '#8fd629', '#5aa81a', '#2f7310', '#123d05']
 
 /** The whole history as one green wall. */
 function Calendar({ s, theme }) {
-  const n = useCountUp(s.cal.activeDays)
+  const n = useCountUp(s.cal.activeDays, 1200, BEAT + 100)
   return (
     <div className="relative flex h-full flex-col justify-center" style={{ padding: `0 ${u(9)}` }}>
       <p className="story-rise m-0 font-mono opacity-70" style={{ ...d(0), fontSize: u(3.4) }}>{isSolo(s) ? 'Your contributions' : 'Contributions'}</p>
-      <Big size={26}>
+      <Big size={26} delay={BEAT}>
         <span style={{ color: '#4ff0a0' }}>{fmt(n)}</span>
       </Big>
-      <Headline delay={250} size={7.6}>days in the green</Headline>
-      <Sub delay={450}>Out of {fmt(s.cal.spanDays)} days since the first commit.</Sub>
+      <Headline delay={BEAT + 250} size={7.6}>days in the green</Headline>
+      <Sub delay={BEAT + 450}>Out of {fmt(s.cal.spanDays)} days since the first commit.</Sub>
       <div style={{ marginTop: u(9) }}>
         <CalendarGrid cal={s.cal} travel bg={theme.bg} />
         <div className="story-rise flex items-center justify-end font-mono opacity-70" style={{ ...d(900), gap: u(1), fontSize: u(2.8), marginTop: u(2) }}>
@@ -635,12 +639,60 @@ function Files({ s, theme }) {
   )
 }
 
+/**
+ * Languages: a teaser line, then the top language lands big with its share counting up, then the bar fills one
+ * language at a time and the list follows it in.
+ */
+function Languages({ s }) {
+  const langs = s.languages
+  const top = langs[0]
+  const share = useCountUp(Math.round(top.share * 100), 900, BEAT + 350)
+  const color = (l, i) => LANGUAGE_COLORS[l.name] || STORY_LANES[i % STORY_LANES.length]
+  const total = langs.reduce((n, l) => n + l.share, 0) || 1
+  const barAt = BEAT + 1100
+  return (
+    <div className="relative flex h-full flex-col justify-center" style={{ padding: `0 ${u(9)}` }}>
+      <p className="story-rise m-0 font-mono opacity-70" style={{ ...d(0), fontSize: u(3.4) }}>Languages</p>
+      <Headline delay={100} size={8}>{isSolo(s) ? 'You write mostly in…' : 'Written mostly in…'}</Headline>
+      <div className="story-pop flex items-center font-extrabold" style={{ ...d(BEAT), gap: u(3.5), fontSize: u(top.name.length > 8 ? 12 : 16), lineHeight: 1, letterSpacing: '-0.04em', marginTop: u(6) }}>
+        <span aria-hidden="true" className="flex-none" style={{ width: '0.62em', height: '0.62em', background: color(top, 0), boxShadow: `inset 0 0 0 ${u(0.6)} rgba(26,16,40,0.25)` }} />
+        <span className="min-w-0 truncate">{top.name}</span>
+      </div>
+      <Sub delay={BEAT + 300}>
+        <span className="font-extrabold tabular-nums">{share}%</span> of code changes.{top.share >= 0.97 ? ' Loyal to the end.' : ''}
+      </Sub>
+      {langs.length > 1 && (
+        <>
+          <div className="flex" role="img" aria-label={langs.map((l) => `${l.name} ${pct(l.share)}%`).join(', ')} style={{ gap: u(0.8), height: u(5), marginTop: u(9) }}>
+            {langs.map((l, i) => (
+              <span
+                key={l.name}
+                className="story-bar"
+                style={{ ...d(barAt + i * 120), flex: `${Math.max(l.share / total, 0.02)} 0 0`, background: color(l, i), borderRadius: u(1) }}
+              />
+            ))}
+          </div>
+          <ol className="m-0 list-none p-0" style={{ marginTop: u(4) }}>
+            {langs.map((l, i) => (
+              <li key={l.name} className="story-rise flex items-center font-bold" style={{ ...d(barAt + 250 + i * 90), gap: u(2.5), fontSize: u(4.4), marginTop: u(2) }}>
+                <span aria-hidden="true" style={{ width: u(3), height: u(3), background: color(l, i), borderRadius: u(0.5) }} />
+                <span className="min-w-0 flex-1 truncate">{l.name}</span>
+                <span className="tabular-nums opacity-70">{pct(l.share)}%</span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </div>
+  )
+}
+
 function Word({ s }) {
   return (
     <Center>
       <Headline size={6}>{isSolo(s) ? 'The word you open commits with' : 'The word most commits open with'}</Headline>
-      <Big size={s.topWord.word.length > 7 ? 15 : 22}>“{s.topWord.word}”</Big>
-      <Sub delay={600}>
+      <Big size={s.topWord.word.length > 7 ? 15 : 22} delay={BEAT}>“{s.topWord.word}”</Big>
+      <Sub delay={BEAT + 550}>
         {fmt(s.topWord.count)} times. {s.topWord.word === 'fix' ? 'Bugs never stood a chance.' : 'Say it like you mean it.'}
       </Sub>
     </Center>
@@ -727,7 +779,7 @@ export function Summary({ s, animate = true, actions = false }) {
 // Each slide: its colors, its backdrop, and when it has something to say.
 export const SLIDES = [
   { id: 'intro', label: 'Intro', theme: { bg: '#0b0d12', fg: '#f4f6fa' }, backdrop: { variant: 'graph', colors: ['#5e9eff', '#3ddc97', '#ff7eb6'] }, duration: 5000, render: Intro },
-  { id: 'commits', label: 'Commits', theme: { bg: '#ff4fa3', fg: '#16030c' }, backdrop: { variant: 'stairs', a: '#7a0a3d', b: '#ffd23f' }, duration: 5500, render: Commits },
+  { id: 'commits', label: 'Commits', theme: { bg: '#ff4fa3', fg: '#16030c' }, backdrop: { variant: 'stairs', a: '#7a0a3d', b: '#ffd23f' }, duration: 6000, render: Commits },
   { id: 'calendar', label: 'Calendar', theme: { bg: '#07120d', fg: '#eafff3' }, duration: 8500, render: Calendar, when: (s) => s.cal?.activeDays >= 1 },
   { id: 'month', label: 'Best month', theme: { bg: '#b8f34a', fg: '#0e2a04' }, duration: 8000, render: BestMonth, when: (s) => s.cal?.month.commits >= 10 },
   { id: 'streak', label: 'Streak', theme: { bg: '#0a0c26', fg: '#fff4e6' }, duration: 8000, render: Streak, when: (s) => s.cal?.streak.len >= 2 },
@@ -737,8 +789,10 @@ export const SLIDES = [
   { id: 'busiest', label: 'Biggest day', theme: { bg: '#ffcc4d', fg: '#2b1600' }, duration: 6000, render: Busiest, when: (s) => s.busiest?.count >= 3 },
   { id: 'authors', label: 'Contributors', theme: { bg: '#12452f', fg: '#eafff3', hot: '#ffd23f' }, duration: 7500, render: Contributors, when: (s) => s.top.length >= 1 },
   { id: 'files', label: 'Files', theme: { bg: '#f5d547', fg: '#1a1500', card: '#fff8dc' }, backdrop: { variant: 'checker', a: '#e3be1f', b: '#f5d547' }, duration: 8000, render: Files, when: (s) => s.hotspots.length >= 3 },
-  { id: 'word', label: 'Word', theme: { bg: '#ff5a4e', fg: '#1a0402' }, backdrop: { variant: 'diagonal', a: '#8f1209', b: '#ffb199' }, duration: 5500, render: Word, when: (s) => s.topWord?.count >= 3 },
-  { id: 'summary', label: 'Summary', theme: { bg: '#15171c', fg: '#ffffff' }, render: (props) => <Summary {...props} actions /> },
+  { id: 'languages', label: 'Languages', theme: { bg: '#efe8ff', fg: '#1a1028' }, duration: 8000, render: Languages, when: (s) => s.languages?.length >= 1 },
+  { id: 'word', label: 'Word', theme: { bg: '#ff5a4e', fg: '#1a0402' }, backdrop: { variant: 'diagonal', a: '#8f1209', b: '#ffb199' }, duration: 6000, render: Word, when: (s) => s.topWord?.count >= 3 },
+  // the last slide is the share card itself: pick a layout and a color, then save it
+  { id: 'summary', label: 'Your card', theme: { bg: '#15171c', fg: '#ffffff' }, render: CardPicker },
 ]
 
 /** The slides this Story shows, with any theme that depends on the Story (a function of it) worked out. */

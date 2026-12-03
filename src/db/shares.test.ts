@@ -47,6 +47,18 @@ describe('parseSnapshot', () => {
     expect(typeof parseSnapshot(input)).toBe('object')
   })
 
+  it('still reads shares made before languages, as none', () => {
+    const input = statsOf('storefront')
+    delete input.languages
+    expect((parseSnapshot(input) as Snapshot).languages).toEqual([])
+  })
+
+  it('refuses a language Repostory does not name', () => {
+    const input = statsOf('storefront')
+    input.languages = [{ name: '<b>Hacked</b>', share: 1 }]
+    expect(parseSnapshot(input)).toMatch(/^Invalid languages\.0\.name/)
+  })
+
   it('still reads shares made before the biggest day named its people and times', () => {
     const input = statsOf('android')
     input.busiest = { label: input.busiest.label, count: input.busiest.count }

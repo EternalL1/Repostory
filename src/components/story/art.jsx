@@ -3,6 +3,14 @@
 
 export const STORY_LANES = ['#5e9eff', '#3ddc97', '#ff7eb6', '#f5a524', '#56d4e8', '#ff6b6b', '#a3e635', '#e8a87c']
 
+// Each language's color, close to the one developers know it by (lib/story.ts names the languages)
+export const LANGUAGE_COLORS = {
+  TypeScript: '#3178c6', JavaScript: '#f1e05a', Python: '#3572a5', Go: '#00add8', Rust: '#dea584', Java: '#b07219',
+  Kotlin: '#a97bff', Swift: '#f05138', C: '#8a8f98', 'C++': '#f34b7d', 'C#': '#2ea043', Ruby: '#cc342d', PHP: '#7a86b8',
+  Dart: '#00b4ab', Scala: '#c22d40', Elixir: '#9b6fb0', Haskell: '#8f7fd1', Lua: '#5b7cff', Luau: '#00a2ff', Zig: '#ec915c',
+  Shell: '#89e051', PowerShell: '#3d8fd1', HTML: '#e34c26', CSS: '#8a5cd1', Vue: '#41b883', Svelte: '#ff3e00', SQL: '#e38c00',
+}
+
 /** FNV-1a: a small stable hash, so a name always gets the same avatar and color. */
 export function hash(str) {
   let h = 2166136261
