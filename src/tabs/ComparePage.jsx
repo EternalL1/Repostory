@@ -1,125 +1,193 @@
-import { useMemo } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import CommitGraph from '../components/CommitGraph'
-import { Dot, fieldClass } from '../components/ui'
-import { compareCommits, formatDate, labelFor, refOptions, shortHash } from '../lib/git'
+import { Dot, fieldClass, Segmented } from '../components/ui'
+import { compareCommits, compareTimeline, formatDate, labelFor, refOptions, shortHash, sideSummary } from '../lib/git'
 import { COL } from '../lib/theme'
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+const plural = (n, word) => `${n.toLocaleString('en-US')} ${word}${n === 1 ? '' : 's'}`
+// a side can hold tens of thousands of commits on a big repo; the timeline lists the newest, the graph shows them all
+const LIST_LIMIT = 300
+const VIEWS = [
+  { id: 'side', label: 'Side by side' },
+  { id: 'graph', label: 'Graph' },
+]
+const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)' // --ease-in-out-strong
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const clip = (name, n = 18) => (name.length > n ? `${name.slice(0, n - 1)}…` : name)
 
-function Side({ id, label, color, value, options, onChange }) {
+function range(first, last) {
+  if (!first) return ''
+  const a = formatDate(first)
+  const b = formatDate(last)
+  return a === b ? a : `${a} – ${b}`
+}
+
+/** One side's card: its branch picker, then how far ahead it is, by whom and when. */
+function SideCard({ id, label, color, value, options, onChange, summary, name }) {
   return (
-    <span className="relative inline-flex items-center">
-      <label htmlFor={id} className="sr-only">{label}</label>
-      <Dot color={color} className="pointer-events-none absolute left-2.5" />
-      <select
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={`${fieldClass} max-w-[240px] pl-6 font-mono text-xs`}
-        style={{ borderColor: `color-mix(in srgb, ${color} 45%, transparent)` }}
-      >
-        {options.map((o) => (
-          <option key={o.label} value={o.value}>{o.label}</option>
-        ))}
-      </select>
-    </span>
+    <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-panel p-4">
+      <span className="relative flex items-center">
+        <label htmlFor={id} className="sr-only">{label}</label>
+        <Dot color={color} className="pointer-events-none absolute left-3" />
+        <select
+          id={id}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className={`${fieldClass} min-h-10 w-full min-w-0 pl-7 font-mono text-xs`}
+          style={{ borderColor: `color-mix(in srgb, ${color} 45%, transparent)` }}
+        >
+          {options.map((o) => (
+            <option key={o.label} value={o.value}>{o.label}</option>
+          ))}
+        </select>
+      </span>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className="text-2xl font-semibold tabular-nums leading-none" style={{ color }}>
+          {summary.count.toLocaleString('en-US')}
+        </span>
+        <span className="text-sm text-soft">{summary.count === 1 ? 'commit' : 'commits'} only here</span>
+      </div>
+      <p className="m-0 truncate text-xs text-muted">
+        {summary.count ? (
+          <>
+            {plural(summary.people, 'person').replace('persons', 'people')} · {range(summary.first, summary.last)}
+          </>
+        ) : (
+          <>
+            Everything in <span className="font-mono">{name}</span> is on the other side too.
+          </>
+        )}
+      </p>
+    </div>
   )
 }
 
-// a side can hold tens of thousands of commits on a big repo; the list shows the newest, the graph shows them all
-const LIST_LIMIT = 300
-
-function CommitList({ title, color, commits, empty }) {
+/** A commit in its side's column: hash in the side's color, subject, then who and at what time (their own clock). */
+function Row({ commit, color }) {
   return (
-    <section className="border-b border-line px-5 py-4">
-      <h2 className="m-0 mb-2 flex items-center gap-2 text-sm font-semibold">
-        <Dot color={color} />
-        <span className="min-w-0 truncate">{title}</span>
-        <span className="ml-auto text-xs font-normal tabular-nums text-muted">{commits.length}</span>
-      </h2>
-      {commits.length === 0 ? (
-        <p className="m-0 text-xs text-muted">{empty}</p>
-      ) : (
-        <ul className="m-0 max-h-60 list-none overflow-auto p-0">
-          {commits.slice(0, LIST_LIMIT).map((c) => (
-            <li key={c.hash} className="flex items-baseline gap-2.5 py-1">
-              <span className="font-mono text-xs" style={{ color }}>{shortHash(c.hash)}</span>
-              <span className="min-w-0 flex-1 truncate text-sm">{c.subject}</span>
-            </li>
-          ))}
-          {commits.length > LIST_LIMIT && (
-            <li className="py-1.5 text-xs text-muted">
-              and {(commits.length - LIST_LIMIT).toLocaleString('en-US')} more, all marked in the graph
-            </li>
-          )}
-        </ul>
+    <div className="flex min-w-0 items-baseline gap-2.5 rounded-md px-2 py-1.5 transition-colors duration-150 hover:bg-fg/[0.04]">
+      <span className="flex-none font-mono text-xs" style={{ color }}>{shortHash(commit.hash)}</span>
+      <span className="min-w-0 flex-1 truncate text-sm" title={commit.subject}>{commit.subject}</span>
+      <span className="flex-none truncate text-xs text-muted max-xl:hidden" style={{ maxWidth: '9rem' }}>{commit.author}</span>
+      <span className="flex-none font-mono text-xs tabular-nums text-muted">{commit.date?.slice(11, 16)}</span>
+    </div>
+  )
+}
+
+/** Where the two sides split, under both columns: the merge-base, and the two ways to bring them together. */
+function SplitCard({ base, nameA, nameB, nB, relation }) {
+  if (!base) {
+    return (
+      <div className="rounded-xl border border-dashed border-line-strong p-4 text-sm text-soft">
+        <p className="m-0 font-semibold text-fg">No shared history</p>
+        <p className="m-0 mt-1 text-xs">These commits have no common ancestor, so Git cannot find a merge-base.</p>
+      </div>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-4 rounded-xl border border-line bg-panel p-4 sm:flex-row sm:items-start sm:gap-8">
+      <div className="min-w-0 flex-1">
+        <p className="m-0 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.08em] text-muted">
+          <span className="size-2.5 flex-none rounded-full border-2 border-dashed" style={{ borderColor: COL.mergeBase }} />
+          {relation === 'diverged' ? 'Split here' : 'Shared up to here'}
+        </p>
+        <p className="m-0 mt-2 flex min-w-0 items-baseline gap-2.5">
+          <span className="flex-none font-mono text-sm" style={{ color: COL.mergeBase }}>{shortHash(base.hash)}</span>
+          <span className="min-w-0 truncate text-sm">{base.subject}</span>
+        </p>
+        <p className="m-0 mt-1 text-xs text-muted">
+          {base.author} · {formatDate(base.date, { year: true })}
+        </p>
+      </div>
+      {relation === 'diverged' && (
+        <div className="flex flex-col gap-2.5 text-xs text-soft sm:w-[300px]">
+          <p className="m-0 text-sm font-semibold text-fg">To bring {nameA} into {nameB}</p>
+          <div>
+            <code className="font-mono text-xs text-fg">git merge {nameA}</code>
+            <div className="mt-0.5">One merge commit with two parents.</div>
+          </div>
+          <div>
+            <code className="font-mono text-xs text-fg">git rebase {nameA}</code>
+            <div className="mt-0.5">Replays {plural(nB, 'commit')} on top of {nameA} for a straight line.</div>
+          </div>
+        </div>
       )}
-    </section>
+    </div>
   )
 }
 
 export default function ComparePage({ model, comparison: pick, onChange }) {
   const options = useMemo(() => refOptions(model, [pick.a, pick.b]).map((o) => ({ value: o.hash, label: o.label })), [model, pick.a, pick.b])
   const result = useMemo(() => compareCommits(model, pick.a, pick.b), [model, pick.a, pick.b])
+  const timeline = useMemo(() => compareTimeline(result, LIST_LIMIT), [result])
+  const [view, setView] = useState('side')
+  // on a phone the two columns take turns
+  const [mobileSide, setMobileSide] = useState('a')
 
   const nameA = labelFor(model, pick.a)
   const nameB = labelFor(model, pick.b)
   const base = result.mergeBases[0] ? model.commits.get(result.mergeBases[0]) : null
-  const nA = result.aOnly.length
-  const nB = result.bOnly.length
+  const sumA = useMemo(() => sideSummary(result.aOnly), [result])
+  const sumB = useMemo(() => sideSummary(result.bOnly), [result])
 
   const A = <span className="font-mono" style={{ color: COL.a }}>{nameA}</span>
   const B = <span className="font-mono" style={{ color: COL.b }}>{nameB}</span>
-
   let headline
-  let detail
-  if (result.relation === 'same') {
-    headline = 'Same commit'
-    detail = <>Both sides point at <span className="font-mono">{shortHash(pick.a)}</span>.</>
-  } else if (result.relation === 'a-contains-b') {
-    headline = <>{B} can fast-forward to {A}</>
-    detail = <>{A} is {plural(nA, 'commit')} ahead. No merge commit needed.</>
-  } else if (result.relation === 'b-contains-a') {
-    headline = <>{A} can fast-forward to {B}</>
-    detail = <>{B} is {plural(nB, 'commit')} ahead. No merge commit needed.</>
-  } else if (base) {
-    headline = <>Diverged at <span className="font-mono" style={{ color: COL.mergeBase }}>{shortHash(base.hash)}</span></>
-    detail = (
-      <>
-        {A} has {plural(nA, 'commit')} that {B} doesn’t, and {B} has {nB}. They split after “{base.subject}” ({formatDate(base.date)}, {base.author}).
-      </>
-    )
-  } else {
-    headline = 'No shared history'
-    detail = 'These commits have no common ancestor, so Git cannot find a merge-base.'
+  if (result.relation === 'same') headline = 'Same commit'
+  else if (result.relation === 'a-contains-b') headline = <>{B} can fast-forward to {A}</>
+  else if (result.relation === 'b-contains-a') headline = <>{A} can fast-forward to {B}</>
+  else if (base) headline = <>Diverged at <span className="font-mono" style={{ color: COL.mergeBase }}>{shortHash(base.hash)}</span></>
+  else headline = 'No shared history'
+
+  // swapping trades the columns' places: each slides in from where the other was, so the move is visible
+  const columns = useRef(null)
+  const swapped = useRef(false)
+  const swap = () => {
+    swapped.current = true
+    onChange({ a: pick.b, b: pick.a })
   }
+  useLayoutEffect(() => {
+    if (!swapped.current) return
+    swapped.current = false
+    if (reducedMotion() || !columns.current) return
+    for (const el of columns.current.querySelectorAll('[data-side]')) {
+      const from = el.dataset.side === 'a' ? '24%' : '-24%'
+      el.animate([{ transform: `translateX(${from})`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: EASE_IN_OUT })
+    }
+  }, [pick.a, pick.b])
+
+  const same = result.relation === 'same'
+  const sides = [
+    { side: 'a', name: nameA, color: COL.a, count: sumA.count },
+    { side: 'b', name: nameB, color: COL.b, count: sumB.count },
+  ]
 
   return (
     <div className="flex flex-col lg:h-[calc(100dvh-var(--header-h,53px))]">
       <div className="flex-none border-b border-line px-4 py-5 sm:px-8">
-        <div className="flex flex-wrap items-center gap-2 text-sm text-soft">
-          Compare
-          <Side id="branchA" label="Branch A" color={COL.a} value={pick.a} options={options} onChange={(a) => onChange({ ...pick, a })} />
-          with
-          <Side id="branchB" label="Branch B" color={COL.b} value={pick.b} options={options} onChange={(b) => onChange({ ...pick, b })} />
+        <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+          <SideCard id="branchA" label="Branch A" color={COL.a} value={pick.a} options={options} onChange={(a) => onChange({ ...pick, a })} summary={sumA} name={nameA} />
           <button
             type="button"
-            aria-label="Swap A and B"
+            aria-label="Swap the two sides"
             title="Swap"
-            onClick={() => onChange({ a: pick.b, b: pick.a })}
-            className="press grid size-8 cursor-pointer place-items-center rounded-lg text-muted hover:bg-panel-2 hover:text-fg"
+            onClick={swap}
+            className="press grid size-9 cursor-pointer place-items-center justify-self-center rounded-full border border-line-strong bg-panel text-muted hover:border-line-hover hover:text-fg"
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M7 7h13l-4-4M17 17H4l4 4" />
             </svg>
           </button>
+          <SideCard id="branchB" label="Branch B" color={COL.b} value={pick.b} options={options} onChange={(b) => onChange({ ...pick, b })} summary={sumB} name={nameB} />
         </div>
-        <h1 className="m-0 mt-4 text-2xl font-semibold leading-tight">{headline}</h1>
-        <p className="m-0 mt-1.5 max-w-[720px] text-sm leading-relaxed text-soft">{detail}</p>
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3">
+          <h1 className="m-0 min-w-0 text-xl font-semibold leading-tight">{headline}</h1>
+          <Segmented options={VIEWS} value={view} onChange={setView} label="View" className="ml-auto" />
+        </div>
       </div>
 
-      <div className="lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <section aria-label="Commit graph with comparison" className="flex min-w-0 flex-col bg-panel lg:min-h-0">
+      {view === 'graph' ? (
+        <section key="graph" aria-label="Commit graph with comparison" className="land-swap flex min-w-0 flex-col bg-panel lg:min-h-0 lg:flex-1">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line px-4 py-2 text-xs text-muted">
             <span className="flex items-center gap-1.5"><Dot color={COL.a} />only in A</span>
             <span className="flex items-center gap-1.5"><Dot color={COL.b} />only in B</span>
@@ -133,34 +201,73 @@ export default function ComparePage({ model, comparison: pick, onChange }) {
             <CommitGraph model={model} mode="compare" comparison={result} focus={base ? { hash: base.hash } : null} />
           </div>
         </section>
-
-        <aside className="border-t border-line lg:overflow-y-auto lg:border-l lg:border-t-0">
-          <CommitList title={`Only in ${nameA}`} color={COL.a} commits={result.aOnly} empty={`Everything in ${nameA} is already in ${nameB}.`} />
-          <CommitList title={`Only in ${nameB}`} color={COL.b} commits={result.bOnly} empty={`Everything in ${nameB} is already in ${nameA}.`} />
-          {result.relation === 'diverged' && base && (
-            <section className="border-b border-line px-5 py-4">
-              <h2 className="m-0 mb-3 text-sm font-semibold">To bring {nameA} into {nameB}</h2>
-              <div className="flex flex-col gap-3 text-xs text-soft">
-                <div>
-                  <code className="font-mono text-xs text-fg">git merge {nameA}</code>
-                  <div className="mt-0.5">One merge commit with two parents.</div>
-                </div>
-                <div>
-                  <code className="font-mono text-xs text-fg">git rebase {nameA}</code>
-                  <div className="mt-0.5">Replays {plural(nB, 'commit')} on top of {nameA} for a straight line.</div>
-                </div>
-              </div>
-            </section>
-          )}
-          <section className="px-5 py-4">
-            <h2 className="m-0 mb-1.5 text-sm font-semibold">What a merge-base is</h2>
-            <p className="m-0 text-xs leading-relaxed text-soft">
-              The closest commit both sides can reach by following parent links: their lowest common ancestor. Git starts a
-              three-way merge from it.
+      ) : (
+        <div key={`${pick.a}:${pick.b}`} className="land-swap px-4 pb-10 sm:px-8 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+          {same ? (
+            <p className="m-0 py-10 text-center text-sm text-soft">
+              Both sides point at <span className="font-mono">{shortHash(pick.a)}</span>: there is nothing to compare.
             </p>
-          </section>
-        </aside>
-      </div>
+          ) : (
+            <>
+              {/* phones show one column at a time. Below lg the page scrolls, so sticky parts sit under the app header */}
+              <div className="sticky top-[var(--header-h,53px)] z-[2] bg-ink pt-4 pb-2 sm:hidden">
+                <Segmented
+                  options={sides.map((x) => ({ id: x.side, label: `${clip(x.name, 14)} · ${x.count.toLocaleString('en-US')}` }))}
+                  value={mobileSide}
+                  onChange={setMobileSide}
+                  label="Side"
+                  className="flex w-full"
+                />
+              </div>
+
+              <div ref={columns} className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+                {/* column heads, sticky while the timeline scrolls */}
+                {sides.map((x) => (
+                  <div key={x.side} data-side={x.side} className="sticky top-[var(--header-h,53px)] z-[1] items-center gap-2 border-b border-line bg-ink pt-4 pb-2 text-sm font-semibold max-sm:hidden sm:flex lg:top-0">
+                    <Dot color={x.color} />
+                    <span className="min-w-0 truncate">Only in <span className="font-mono">{x.name}</span></span>
+                    <span className="ml-auto text-xs font-normal tabular-nums text-muted">{x.count.toLocaleString('en-US')}</span>
+                  </div>
+                ))}
+                {sides.map((x) =>
+                  x.count === 0 ? (
+                    <p key={`empty-${x.side}`} data-side={x.side} className={`m-0 px-2 pt-3 text-xs text-muted sm:row-start-2 ${x.side === 'b' ? 'sm:col-start-2' : 'sm:col-start-1'} ${mobileSide === x.side ? '' : 'max-sm:hidden'}`}>
+                      Nothing only here: everything in <span className="font-mono">{x.name}</span> is already in the other side.
+                    </p>
+                  ) : null,
+                )}
+
+                {timeline.days.map((d) => (
+                  <div key={d.day} className="contents">
+                    <p className={`col-span-full m-0 mt-4 mb-1 flex items-center gap-3 text-xs text-muted ${d.rows.some((r) => r.side === mobileSide) ? '' : 'max-sm:hidden'}`}>
+                      {formatDate(d.day, { year: true }) || 'No date'}
+                      <span className="h-px flex-1 bg-line" />
+                    </p>
+                    {d.rows.map(({ side, commit }) => (
+                      <div
+                        key={commit.hash}
+                        data-side={side}
+                        className={`min-w-0 ${side === 'a' ? 'sm:col-start-1' : 'sm:col-start-2'} ${mobileSide === side ? '' : 'max-sm:hidden'}`}
+                      >
+                        <Row commit={commit} color={side === 'a' ? COL.a : COL.b} />
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+
+              {timeline.hidden > 0 && (
+                <p className="m-0 mt-3 text-center text-xs text-muted">
+                  and {timeline.hidden.toLocaleString('en-US')} older commits, all marked in the Graph view
+                </p>
+              )}
+              <div className="mt-6">
+                <SplitCard base={base} nameA={nameA} nameB={nameB} nB={sumB.count} relation={result.relation} />
+              </div>
+            </>
+          )}
+        </div>
+      )}
     </div>
   )
 }

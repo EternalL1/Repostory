@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildModel, compareCommits, mergeBases, onlyAuthors, parseLog, parseRefs } from './git'
+import { buildModel, compareCommits, compareTimeline, mergeBases, onlyAuthors, parseLog, parseRefs, sideSummary } from './git'
 import { sampleLogText } from './sample'
 
 // Builds git log text from [hash, parents, refs?] rows, newest first, like the real command prints it
@@ -155,5 +155,40 @@ describe('onlyAuthors', () => {
 
   it('refuses to leave nobody', () => {
     expect(() => onlyAuthors(sample, new Set())).toThrow(/at least one person/)
+  })
+})
+
+describe('side-by-side comparison', () => {
+  // main: m1 ← m2 ← m3 (newest); feature splits after m1 with f1, f2
+  const text = [
+    '@@m3|m2|Ana|2026-10-05T09:00:00+00:00|main|third on main',
+    '@@f2|f1|Ben|2026-10-04T15:00:00+00:00|feature|second on feature',
+    '@@m2|m1|Ana|2026-10-04T09:00:00+00:00||second on main',
+    '@@f1|m1|Cy|2026-10-03T09:00:00+00:00||first on feature',
+    '@@m1||Ana|2026-10-01T09:00:00+00:00||start',
+  ].join('\n')
+  const model = buildModel(text, 'x')
+  const c = compareCommits(model, 'm3', 'f2')
+
+  it('sums each side up: its own commits, people and dates', () => {
+    expect(sideSummary(c.aOnly)).toEqual({ count: 2, people: 1, first: '2026-10-04T09:00:00+00:00', last: '2026-10-05T09:00:00+00:00' })
+    expect(sideSummary(c.bOnly)).toMatchObject({ count: 2, people: 2 })
+    expect(sideSummary([])).toEqual({ count: 0, people: 0, first: '', last: '' })
+  })
+
+  it('puts both sides on one timeline, newest first, a day at a time', () => {
+    const { days, hidden } = compareTimeline(c)
+    expect(days.map((d) => [d.day, d.rows.map((r) => `${r.side}:${r.commit.hash}`)])).toEqual([
+      ['2026-10-05', ['a:m3']],
+      ['2026-10-04', ['b:f2', 'a:m2']],
+      ['2026-10-03', ['b:f1']],
+    ])
+    expect(hidden).toBe(0)
+  })
+
+  it('lists the newest commits up to a limit and counts the rest', () => {
+    const { days, hidden } = compareTimeline(c, 3)
+    expect(days.flatMap((d) => d.rows).length).toBe(3)
+    expect(hidden).toBe(1)
   })
 })

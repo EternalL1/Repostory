@@ -372,6 +372,33 @@ export function compareCommits(model: Model, a: string, b: string): Comparison {
   return { a, b, aSet, bSet, mergeBases: bases, aOnly, bOnly, relation }
 }
 
+/** One side of a comparison in brief: how many commits only it has, by how many people, over which dates. */
+export function sideSummary(commits: Commit[]): { count: number; people: number; first: string; last: string } {
+  const people = new Set(commits.map((c) => c.author))
+  const dated = commits.filter((c) => c.ts).sort((x, y) => x.ts - y.ts)
+  return { count: commits.length, people: people.size, first: dated[0]?.date || '', last: dated.at(-1)?.date || '' }
+}
+
+export type TimelineDay = { day: string; rows: { side: 'a' | 'b'; commit: Commit }[] }
+
+/**
+ * Both sides' own commits on one timeline, newest first, grouped by day (each author's own date), so work that
+ * happened in parallel sits side by side. The newest `limit` commits; the rest are counted, not listed.
+ */
+export function compareTimeline(c: Pick<Comparison, 'aOnly' | 'bOnly'>, limit = Infinity): { days: TimelineDay[]; hidden: number } {
+  const all = [...c.aOnly.map((commit) => ({ side: 'a' as const, commit })), ...c.bOnly.map((commit) => ({ side: 'b' as const, commit }))]
+  // undated commits keep their graph order at the end
+  all.sort((x, y) => (y.commit.ts || -Infinity) - (x.commit.ts || -Infinity) || x.commit.row - y.commit.row)
+  const shown = all.slice(0, limit)
+  const days: TimelineDay[] = []
+  for (const r of shown) {
+    const day = r.commit.date?.slice(0, 10) || ''
+    if (days.at(-1)?.day !== day) days.push({ day, rows: [] })
+    days.at(-1)!.rows.push(r)
+  }
+  return { days, hidden: all.length - shown.length }
+}
+
 /** Options for branch pickers: local branches and tags first, falling back to tips. */
 export function refOptions(model: Model, extraHashes: (string | null | undefined)[] = []): { hash: string; label: string }[] {
   const opts = model.refs
