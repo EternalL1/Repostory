@@ -7,6 +7,7 @@ import { Identicon, LANGUAGE_COLORS, STORY_LANES } from './art'
 import CardPicker from './CardPicker'
 import CalendarGrid, { GREENS } from './CalendarGrid'
 import { StoryHold, StoryPaused } from './context'
+import { Biome } from './biomes'
 import { Mascot, MASCOTS, PixelFlame, PixelLog, PixelPage, PixelSky, PixelTrophy } from './pixelArt'
 
 export const u = (n) => `${n}cqw`
@@ -370,8 +371,9 @@ function useTimeLapse(to, ms = 1700, delay = 600) {
 }
 
 /**
- * When: a time-lapse of the day from midnight to the busiest hour. The sky, the sun or moon and whoever is awake
- * (the persona of that hour) follow the clock; once it lands, the viewer can drag through the day themselves.
+ * When: a time-lapse of the day from midnight to the busiest hour. The sky, the sun or moon and the landscape (the
+ * biome of whoever is awake at that hour: forest, meadow, windmill hills, beach, city) follow the clock; once it
+ * lands, the viewer can drag through the day themselves. The mascot itself waits for the coder card.
  */
 function When({ s }) {
   const [{ t, landed }, setT] = useTimeLapse(s.peakHour)
@@ -426,9 +428,9 @@ function When({ s }) {
       <div className="absolute" style={{ left: u(4 + (t / 24) * 80), top: u(104 - Math.sin((Math.PI * t) / 24) * 34) }}>
         <PixelSky moon={!(t >= 6 && t < 19)} size={u(13)} />
       </div>
-      {/* whoever is awake at this hour, at the desk */}
-      <div className="absolute inset-x-0 flex justify-center" style={{ bottom: u(42) }}>
-        <Mascot key={awake} name={awake} size={u(30)} className="story-swap" alive />
+      {/* where the day is: the biome of whoever is awake at this hour, on the horizon (the sun sets behind it) */}
+      <div className="absolute inset-x-0" style={{ bottom: u(42) }}>
+        <Biome name={awake} />
       </div>
       <div className="absolute inset-x-0" style={{ bottom: u(36), height: u(6), background: lightSky(sky) ? 'rgba(11,26,51,0.25)' : 'rgba(0,0,0,0.35)' }} />
       <div
@@ -497,7 +499,7 @@ function CoderCard({ s }) {
                 <span className="font-mono font-bold tabular-nums" style={{ fontSize: u(3.4), color: '#d6286b' }}>★ {fmt(stars)}</span>
               </div>
               <div className="relative grid place-items-center overflow-hidden" style={{ marginTop: u(2), aspectRatio: '4 / 3', borderRadius: u(1.5), background: `linear-gradient(${m.sky[0]}, ${m.sky[1]})`, boxShadow: `inset 0 0 0 ${u(0.7)} #1a1028` }}>
-                <Mascot name={s.persona.name} size={u(30)} alive />
+                <Mascot name={s.persona.name} size={u(30)} />
                 <span className="absolute inset-x-0 bottom-0" style={{ height: u(4), background: 'rgba(0,0,0,0.18)' }} />
               </div>
               <p className="m-0 italic" style={{ fontSize: u(3.4), marginTop: u(2.2), opacity: 0.75 }}>“{s.persona.line}”</p>
