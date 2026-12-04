@@ -21,6 +21,36 @@ body {
 .land-swap {
   animation: land-fade 160ms var(--ease-out-strong) both;
 }
+/* the private-repository panel unfolds: its height opens (grid rows 0fr → 1fr, the one way to animate to an unknown
+   height) while it fades in and settles down from just above. A transition, so a second click mid-way reverses it */
+.land-unfold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 280ms var(--ease-out-strong),
+    opacity 200ms var(--ease-out-strong);
+}
+.land-unfold[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.land-unfold > div {
+  min-height: 0;
+  overflow: hidden;
+  transform: translateY(-6px);
+  transition: transform 280ms var(--ease-out-strong);
+}
+.land-unfold[data-open] > div {
+  transform: none;
+}
+/* the chevron after "Private repository?" turns over as it opens */
+.land-chevron {
+  transition: transform 200ms var(--ease-out-strong);
+}
+.land-chevron[data-open] {
+  transform: rotate(180deg);
+}
 /* the headline, a word at a time: up and into focus */
 @keyframes land-word {
   from { opacity: 0; transform: translateY(0.3em); filter: blur(6px); }
@@ -114,5 +144,16 @@ body {
   .land-draw,
   .land-pop {
     animation: none;
+  }
+  /* reduced motion: the panel fades in and out, nothing moves */
+  .land-unfold {
+    transition: opacity 200ms var(--ease-out-strong);
+  }
+  .land-unfold > div {
+    transition: none;
+    transform: none;
+  }
+  .land-chevron {
+    transition: none;
   }
 }

@@ -233,7 +233,10 @@ function LogLoader({ error, onLoad }) {
           1. Run this in your repository
         </h3>
         <div className="flex items-center gap-2 rounded-lg border border-line-strong bg-ink py-1 pl-3 pr-1">
-          <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap py-1 font-mono text-xs text-subtle">{GIT_LOG_FILE_COMMAND}</code>
+          {/* longer than the box: it scrolls sideways without a scrollbar (thick on Windows), fading out where it's cut */}
+          <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap py-1 font-mono text-xs text-subtle [mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {GIT_LOG_FILE_COMMAND}
+          </code>
           <CopyButton text={GIT_LOG_FILE_COMMAND} label="Copy command" className="border-transparent bg-transparent" />
         </div>
         <p className="m-0 text-xs text-muted">
@@ -419,10 +422,19 @@ export default function LoadPage({ model, error, onLoad, onWatchDemo, onContinue
             <GitHubLoader onLoad={onLoad} onDemo={onWatchDemo} />
           </div>
 
-          <div {...rise(520)} className={`flex max-w-[36rem] flex-col gap-3 ${riseClass}`}>
+          <div {...rise(520)} className={`flex max-w-[36rem] flex-col ${riseClass}`}>
             <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-              <button type="button" onClick={() => setPrivateRepo((p) => !p)} aria-expanded={privateRepo} className="press cursor-pointer text-left hover:text-fg">
-                Private repository? Use a git log file, read in your browser and never uploaded.
+              <button
+                type="button"
+                onClick={() => setPrivateRepo((p) => !p)}
+                aria-expanded={privateRepo}
+                aria-controls="privateRepo"
+                className="press cursor-pointer text-left hover:text-fg"
+              >
+                Private repository? Use a git log file, read in your browser and never uploaded.{' '}
+                <svg aria-hidden="true" viewBox="0 0 10 10" className="land-chevron inline-block size-2.5 align-[-0.05em]" data-open={privateRepo || undefined}>
+                  <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               </button>
               {model && (
                 <>
@@ -433,11 +445,14 @@ export default function LoadPage({ model, error, onLoad, onWatchDemo, onContinue
                 </>
               )}
             </p>
-            {privateRepo && (
-              <section aria-label="Load a git log file" className="land-swap rounded-xl border border-line bg-panel p-4 sm:p-5">
-                <LogLoader error={error} onLoad={onLoad} />
-              </section>
-            )}
+            {/* unfolds rather than pops in, and folds away the same way; inert while closed */}
+            <div id="privateRepo" className="land-unfold" data-open={privateRepo || undefined} inert={!privateRepo}>
+              <div>
+                <section aria-label="Load a git log file" className="mt-3 rounded-xl border border-line bg-panel p-4 sm:p-5">
+                  <LogLoader error={error} onLoad={onLoad} />
+                </section>
+              </div>
+            </div>
           </div>
         </div>
 
