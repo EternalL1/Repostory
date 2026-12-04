@@ -10,6 +10,12 @@ import { count } from '../lib/kpi'
 import { deleteLink, rememberToken } from '../lib/shareTokens'
 import { DEFAULT_CARD, savePoster } from '../lib/storyImage'
 
+/** Saves or shares the Story's image and counts it: with share links, the second half of the main KPI. */
+async function shareImage(stats, card) {
+  const done = await savePoster(stats, card)
+  if (done) count(done === 'shared' ? 'poster_shared' : 'poster_saved')
+}
+
 const DURATION = 6500 // ms per slide, unless the slide sets its own (a calendar or a list needs longer)
 const HOLD_MS = 220 // a press longer than this pauses instead of moving on
 
@@ -57,7 +63,7 @@ function toCover(cover, player) {
   return `translate(${dx}px, ${dy}px) scale(${a.width / b.width})`
 }
 
-function StoryPlayer({ stats, onClose, origin = null, shared = false, card = DEFAULT_CARD, onCard = () => {} }) {
+function StoryPlayer({ stats, onClose, onShare = null, origin = null, shared = false, card = DEFAULT_CARD, onCard = () => {} }) {
   const slides = useMemo(() => slidesFor(stats), [stats])
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -187,7 +193,7 @@ function StoryPlayer({ stats, onClose, origin = null, shared = false, card = DEF
   const save = async () => {
     setSaving(true)
     try {
-      await savePoster(stats, card)
+      await shareImage(stats, card)
     } finally {
       setSaving(false)
     }
@@ -265,9 +271,22 @@ function StoryPlayer({ stats, onClose, origin = null, shared = false, card = DEF
               <ShareIcon />
               {saving ? 'Saving…' : 'Save image'}
             </button>
-            <button type="button" onClick={() => go(0)} className="press inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full bg-white/15 px-4 text-sm font-semibold text-white hover:bg-white/25">
+            {/* a link goes through the page's panel, which lists what it stores before anything leaves the browser */}
+            {onShare && (
+              <button
+                type="button"
+                onClick={() => {
+                  onShare()
+                  close()
+                }}
+                className="press inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full bg-white/15 px-4 text-sm font-semibold text-white hover:bg-white/25"
+              >
+                <LinkIcon />
+                Share link
+              </button>
+            )}
+            <button type="button" onClick={() => go(0)} aria-label="Replay" title="Replay" className="press grid size-10 cursor-pointer place-items-center rounded-full bg-white/15 text-white hover:bg-white/25">
               <ReplayIcon />
-              Replay
             </button>
           </div>
         )}
@@ -286,6 +305,13 @@ function SharePanel({ stats, onClose, peopleLeftOut = false }) {
   // the top contributors and anyone else on the biggest day
   const names = namesInShare(stats)
   const [state, setState] = useState({ status: 'idle' })
+  // opened, focus goes to Create link and the panel scrolls into view whole, from its first line (it can open from
+  // the player's last slide, far down the page); scroll-mt keeps it clear of the sticky header
+  const panel = useRef(null)
+  useEffect(() => {
+    panel.current?.querySelector('button')?.focus({ preventScroll: true })
+    panel.current?.scrollIntoView({ block: 'start' })
+  }, [])
 
   const create = async () => {
     setState({ status: 'saving' })
@@ -349,7 +375,7 @@ function SharePanel({ stats, onClose, peopleLeftOut = false }) {
   }
 
   return (
-    <div className="mt-4 max-w-md rounded-xl border border-line-strong bg-panel p-4">
+    <div ref={panel} className="mt-4 max-w-md scroll-mt-32 rounded-xl border border-line-strong bg-panel p-4">
       <p className="m-0 font-semibold">Share a link to this Story?</p>
       <p className="m-0 mt-1 text-soft">The link stores only what the slides show:</p>
       <ul className="m-0 mt-2 grid list-disc gap-1 pl-5 text-soft marker:text-muted">
@@ -469,6 +495,8 @@ export function StoryView({ stats, shared = false, autoPlay = false, people = nu
   const cover = useRef(null)
   const [saving, setSaving] = useState(false)
   const [sharing, setSharing] = useState(false)
+  // Share link on the player's last slide: the panel opens once the player has closed, so it can take focus
+  const shareNext = useRef(false)
   // the share card's layout and color, picked on the last slide; Save poster here saves the same card
   const [card, setCard] = useState(DEFAULT_CARD)
   const chapters = useMemo(() => slidesFor(stats), [stats])
@@ -476,7 +504,7 @@ export function StoryView({ stats, shared = false, autoPlay = false, people = nu
   const save = async () => {
     setSaving(true)
     try {
-      await savePoster(stats, card)
+      await shareImage(stats, card)
     } finally {
       setSaving(false)
     }
@@ -544,7 +572,15 @@ export function StoryView({ stats, shared = false, autoPlay = false, people = nu
         </span>
       </button>
 
-      {open && <StoryPlayer stats={stats} origin={cover} shared={shared} card={card} onCard={setCard} onClose={() => setOpen(false)} />}
+      {open && (
+        <StoryPlayer stats={stats} origin={cover} shared={shared} card={card} onCard={setCard} onShare={shared ? null : () => (shareNext.current = true)}
+          onClose={() => {
+            setOpen(false)
+            if (shareNext.current) setSharing(true)
+            shareNext.current = false
+          }}
+        />
+      )}
     </main>
   )
 }

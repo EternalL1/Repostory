@@ -282,6 +282,11 @@ describe.each(['memory', 'postgres'] as const)('with the %s store', (backend) =>
       expect((await eventCounts(today)).map((r) => r.event).sort()).toEqual(['load_github', 'share_people_left_out'])
     })
 
+    it('counts image shares and example picks, which the browser sends', async () => {
+      for (const event of ['poster_shared', 'poster_saved', 'load_example']) expect((await send(JSON.stringify({ event }))).status).toBe(204)
+      expect((await eventCounts(today)).map((r) => r.event).sort()).toEqual(['load_example', 'poster_saved', 'poster_shared'])
+    })
+
     it('counts a share link when one is saved', async () => {
       await POST(new Request('http://x/api/shares', { method: 'POST', body: JSON.stringify(statsOf('android')) }))
       expect(await eventCounts(today)).toEqual([{ day: today, event: 'share_created', count: 1 }])

@@ -78,7 +78,7 @@ function GitHubLoader({ onLoad, onBusy }) {
   useEffect(() => () => request.current?.abort(), [])
   useEffect(() => onBusy?.(state.status === 'loading' ? state.label : null), [state, onBusy])
 
-  const load = async (value) => {
+  const load = async (value, example = false) => {
     const input = value.trim()
     const parsed = parseRepoInput(input)
     // the button never greys out: pressed with nothing to load, it says why and points you at the box
@@ -102,7 +102,7 @@ function GitHubLoader({ onLoad, onBusy }) {
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'Loading from GitHub failed. Try again in a moment.')
       setState({ status: 'idle' })
-      onLoad(data.text, data.name, { source: 'github', truncated: data.truncated })
+      onLoad(data.text, data.name, { source: 'github', truncated: data.truncated, example })
     } catch (err) {
       if (err.name === 'AbortError') return
       setState({ status: 'error', message: err.message })
@@ -163,7 +163,7 @@ function GitHubLoader({ onLoad, onBusy }) {
                   type="button"
                   onClick={() => {
                     setRepo(`github.com/${ex}`)
-                    load(ex)
+                    load(ex, true)
                   }}
                   className="press cursor-pointer font-mono text-soft underline decoration-line-hover underline-offset-4 hover:text-fg hover:decoration-soft"
                 >

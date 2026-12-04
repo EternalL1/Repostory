@@ -72,7 +72,7 @@ export default function App() {
         /* storage full or unavailable: still works for this session */
       }
       applyModel(next)
-      count(next.source === 'github' ? 'load_github' : 'load_paste')
+      count(meta.example ? 'load_example' : next.source === 'github' ? 'load_github' : 'load_paste')
     } catch (e) {
       setError(e.message)
     }
