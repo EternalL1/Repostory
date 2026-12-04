@@ -5,10 +5,9 @@ import { getDb } from './index'
 import { dailyEvents } from './schema'
 
 export const EVENTS = [
-  'load_sample', // a sample repository picked on the Load tab
+  'load_sample', // the sample's Story: the landing's Try a demo or its cards
   'load_paste', // a pasted or dropped git log
-  'load_github', // a GitHub link typed or pasted (counted in the browser: cached answers never reach the server)
-  'load_example', // one of the landing's example repositories (facebook/react…), picked instead of one's own
+  'load_github', // a GitHub link (counted in the browser: cached answers never reach the server)
   'story_finished', // the Story played to its last slide, on the Story tab
   'shared_story_finished', // the same, on a shared link's page
   'share_created', // a share link made (counted by the server when it saves one)

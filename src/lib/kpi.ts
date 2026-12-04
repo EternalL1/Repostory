@@ -4,7 +4,6 @@ export type ProductEvent =
   | 'load_sample'
   | 'load_paste'
   | 'load_github'
-  | 'load_example'
   | 'story_finished'
   | 'shared_story_finished'
   | 'share_people_left_out'
