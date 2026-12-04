@@ -233,8 +233,7 @@ function LogLoader({ error, onLoad }) {
           1. Run this in your repository
         </h3>
         <div className="flex items-center gap-2 rounded-lg border border-line-strong bg-ink py-1 pl-3 pr-1">
-          {/* longer than the box: it scrolls sideways without a scrollbar (thick on Windows), fading out where it's cut */}
-          <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap py-1 font-mono text-xs text-subtle [mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <code className="land-command min-w-0 flex-1 overflow-x-auto whitespace-nowrap py-1 font-mono text-xs text-subtle">
             {GIT_LOG_FILE_COMMAND}
           </code>
           <CopyButton text={GIT_LOG_FILE_COMMAND} label="Copy command" className="border-transparent bg-transparent" />
