@@ -21,11 +21,11 @@ body {
 .land-swap {
   animation: land-fade 160ms var(--ease-out-strong) both;
 }
-/* the private-repository panel unfolds: its height opens (grid rows 0fr → 1fr, the one way to animate to an unknown
-   height) while it fades in and settles down from just above. A transition, so a second click mid-way reverses it.
-   A transition runs with the timing of the state it's heading to, so the closed rules time the close: quicker than
-   the open (280ms → 200ms), the content fading out first (120ms) so the fold never squashes it, and lifting the way
-   it came */
+/* the private-repository panel opens like a camera pan: the page glides down to it (panTo in LoadPage) while its
+   height unfolds (grid rows 0fr → 1fr, the one way to animate to an unknown height) and its contents rise into the
+   frame from below, a little slower than the fold so they arrive as the camera does. A transition, so a second click
+   mid-way reverses it. A transition runs with the timing of the state it's heading to, so the closed rules time the
+   close: quicker (200ms), the contents fading first (120ms) so the fold never squashes them, and sinking back out */
 .land-unfold {
   display: grid;
   grid-template-rows: 0fr;
@@ -44,12 +44,15 @@ body {
 .land-unfold > div {
   min-height: 0;
   overflow: hidden;
-  transform: translateY(-6px);
+}
+/* the contents move inside the clip, so they slide into view rather than the frame sliding with them */
+.land-unfold > div > * {
+  transform: translateY(16px);
   transition: transform 200ms var(--ease-out-strong);
 }
-.land-unfold[data-open] > div {
+.land-unfold[data-open] > div > * {
   transform: none;
-  transition-duration: 280ms;
+  transition-duration: 420ms;
 }
 /* the git log command, wider than its box: it scrolls sideways without a scrollbar (thick on Windows), its cut edge
    fading out. Where the browser can tie an animation to scrolling, the fade clears as the end comes into view */
@@ -194,7 +197,7 @@ body {
   .land-unfold[data-open] {
     transition: opacity 200ms var(--ease-out-strong);
   }
-  .land-unfold > div {
+  .land-unfold > div > * {
     transition: none;
     transform: none;
   }
