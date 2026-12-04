@@ -428,7 +428,7 @@ function When({ s }) {
       </div>
       {/* whoever is awake at this hour, at the desk */}
       <div className="absolute inset-x-0 flex justify-center" style={{ bottom: u(42) }}>
-        <Mascot key={awake} name={awake} size={u(30)} className="story-swap" />
+        <Mascot key={awake} name={awake} size={u(30)} className="story-swap" alive />
       </div>
       <div className="absolute inset-x-0" style={{ bottom: u(36), height: u(6), background: lightSky(sky) ? 'rgba(11,26,51,0.25)' : 'rgba(0,0,0,0.35)' }} />
       <div
@@ -464,9 +464,14 @@ const WEAKNESS = {
 }
 
 /** The coder card: the persona as a holographic trading card, dealt face down from across the table and flipped over. */
+// the deal (from 200ms, 1.8s) turns the face up about 1.4s in: the card's contents come alive from there
+const FACE_UP = 1450
+
 function CoderCard({ s }) {
   const m = MASCOTS[s.persona.name]
   const max = Math.max(1, ...s.hours)
+  // the rating ticks up like a game card's power once the face is showing
+  const stars = useCountUp(s.hours[s.peakHour], 900, FACE_UP)
   const stats = [
     ['Peak hour', clock12(s.peakHour)],
     ['Best day', s.peakWeekday.replace(/s$/, '')],
@@ -489,25 +494,26 @@ function CoderCard({ s }) {
             <div style={{ background: '#fffaf0', borderRadius: u(2.6), padding: u(3), color: '#1a1028' }}>
               <div className="flex items-baseline justify-between" style={{ gap: u(2) }}>
                 <span className="truncate font-extrabold" style={{ fontSize: u(6.2), letterSpacing: '-0.02em' }}>{s.persona.name}</span>
-                <span className="font-mono font-bold tabular-nums" style={{ fontSize: u(3.4), color: '#d6286b' }}>★ {fmt(s.hours[s.peakHour])}</span>
+                <span className="font-mono font-bold tabular-nums" style={{ fontSize: u(3.4), color: '#d6286b' }}>★ {fmt(stars)}</span>
               </div>
               <div className="relative grid place-items-center overflow-hidden" style={{ marginTop: u(2), aspectRatio: '4 / 3', borderRadius: u(1.5), background: `linear-gradient(${m.sky[0]}, ${m.sky[1]})`, boxShadow: `inset 0 0 0 ${u(0.7)} #1a1028` }}>
-                <Mascot name={s.persona.name} size={u(30)} />
+                <Mascot name={s.persona.name} size={u(30)} alive />
                 <span className="absolute inset-x-0 bottom-0" style={{ height: u(4), background: 'rgba(0,0,0,0.18)' }} />
               </div>
               <p className="m-0 italic" style={{ fontSize: u(3.4), marginTop: u(2.2), opacity: 0.75 }}>“{s.persona.line}”</p>
               <div className="grid grid-cols-2 font-mono" style={{ gap: `${u(1.6)} ${u(3)}`, marginTop: u(2.6), fontSize: u(2.8) }}>
-                {stats.map(([k, v]) => (
-                  <div key={k} className="flex justify-between" style={{ borderBottom: `${u(0.3)} solid rgba(26,16,40,0.15)`, paddingBottom: u(0.6) }}>
+                {/* the stats are read off one by one */}
+                {stats.map(([k, v], i) => (
+                  <div key={k} className="story-rise flex justify-between" style={{ ...d(FACE_UP + 150 + i * 60), borderBottom: `${u(0.3)} solid rgba(26,16,40,0.15)`, paddingBottom: u(0.6) }}>
                     <span style={{ opacity: 0.6 }}>{k}</span>
                     <span className="font-bold">{v}</span>
                   </div>
                 ))}
               </div>
-              {/* the day as an energy bar */}
+              {/* the day as an energy bar, charging from midnight to midnight */}
               <div className="flex items-end" style={{ gap: u(0.35), height: u(6), marginTop: u(3) }}>
                 {s.hours.map((n, h) => (
-                  <span key={h} className="flex-1" style={{ height: `${10 + (n / max) * 90}%`, background: h === s.peakHour ? m.accent : '#1a1028', opacity: h === s.peakHour ? 1 : 0.25 + (n / max) * 0.5 }} />
+                  <span key={h} className="story-charge flex-1" style={{ ...d(FACE_UP + 300 + h * 18), height: `${10 + (n / max) * 90}%`, background: h === s.peakHour ? m.accent : '#1a1028', opacity: h === s.peakHour ? 1 : 0.25 + (n / max) * 0.5 }} />
                 ))}
               </div>
             </div>
