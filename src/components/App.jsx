@@ -13,7 +13,7 @@ import TeamPage from '../tabs/TeamPage'
 
 // keys keep the app's earlier name on purpose: renaming them would wipe every visitor's saved repo and theme
 const STORAGE_KEY = 'repograph.lastRepo'
-const DEMO_SAMPLE = 'storefront' // the landing's Try a demo and card fan, and the fallback for an unknown saved sample
+const DEMO_SAMPLE = 'storefront' // the fallback for an unknown saved sample (a sample saved before the demo played in place)
 const SAVE_LIMIT = 4_000_000 // characters; about 20,000 commits
 
 const sampleModel = (id) => {
@@ -78,17 +78,6 @@ export default function App() {
     }
   }
 
-  const loadSample = (id) => {
-    try {
-      // remember the pick (small), not the generated text
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ sample: id }))
-    } catch {
-      /* ignore */
-    }
-    applyModel(sampleModel(id))
-    count('load_sample')
-  }
-
   const setCompareSide = (side, hash) => {
     setComparison((c) => ({ ...c, [side]: hash }))
     setTab('compare')
@@ -98,7 +87,7 @@ export default function App() {
     <div className="min-h-screen bg-ink font-sans text-sm leading-normal text-fg">
       <Header tab={tab} onTab={setTab} model={model} />
       {tab === 'load' && (
-        <LoadPage error={error} onLoad={loadText} onWatchDemo={() => loadSample(DEMO_SAMPLE)} />
+        <LoadPage error={error} onLoad={loadText} onWatchDemo={() => count('load_sample') /* it plays over the landing itself */} />
       )}
       {tab === 'graph' && <GraphPage model={model} selected={selected} onSelect={setSelected} onSetCompare={setCompareSide} />}
       {tab === 'compare' && <ComparePage model={model} comparison={comparison} onChange={setComparison} />}
