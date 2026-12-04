@@ -29,7 +29,7 @@ const pct = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}%` : '
 
 // a share is a link made or the Story's image saved or sent; the image wasn't counted before 3.0's first week
 const SHARES = ['share_created', 'poster_shared', 'poster_saved']
-const LOADS = ['load_paste', 'load_github', 'load_example', 'load_sample']
+const LOADS = ['load_paste', 'load_github', 'load_sample']
 const lines = [
   ['Shares (main KPI)', SHARES],
   ['   link created', ['share_created']],
@@ -39,8 +39,7 @@ const lines = [
   ['Own repo loaded (paste + GitHub)', ['load_paste', 'load_github']],
   ['   pasted git log', ['load_paste']],
   ['   GitHub link', ['load_github']],
-  ['Example repo picked', ['load_example']],
-  ['Sample picked', ['load_sample']],
+  ['Demo played (sample)', ['load_sample']],
   ['Stories finished', ['story_finished']],
   ['Shared Stories finished', ['shared_story_finished']],
 ]
@@ -52,7 +51,7 @@ for (const [label, events] of lines) {
   const w = week(events)
   console.log(`${pad(label, 34)}${lpad(w[0], 10)}${lpad(w[1], 10)}${lpad(change(w), 9)}`)
 }
-// every load can end in a finished Story (samples and examples too), so all of them are the funnel's start
+// every load can end in a finished Story (the demo too), so all of them are the funnel's start
 const [loads] = week(LOADS)
 const [own] = week(['load_paste', 'load_github'])
 const [finished] = week(['story_finished'])

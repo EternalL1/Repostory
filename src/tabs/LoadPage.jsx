@@ -62,15 +62,12 @@ function nudge(el) {
   el.animate(NUDGE, { duration: 280, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
 }
 
-// one well-known public repository to try with a tap, for someone without one in mind: just one, so it reads as a
-// fallback and not a menu (a Story of your own repository is the one worth sharing). Loads live from GitHub, cached
-const EXAMPLE = 'facebook/react'
 
 /**
  * The landing's one input: a public GitHub repository. The server turns it into the same log format as a paste.
  * `onBusy` gets the repository being read (or null), so the card fan can say so.
  */
-function GitHubLoader({ onLoad, onBusy }) {
+function GitHubLoader({ onLoad, onBusy, onDemo }) {
   const [repo, setRepo] = useState('')
   const [state, setState] = useState({ status: 'idle' })
   const request = useRef(null)
@@ -79,7 +76,7 @@ function GitHubLoader({ onLoad, onBusy }) {
   useEffect(() => () => request.current?.abort(), [])
   useEffect(() => onBusy?.(state.status === 'loading' ? state.label : null), [state, onBusy])
 
-  const load = async (value, example = false) => {
+  const load = async (value) => {
     const input = value.trim()
     const parsed = parseRepoInput(input)
     // the button never greys out: pressed with nothing to load, it says why and points you at the box
@@ -103,7 +100,7 @@ function GitHubLoader({ onLoad, onBusy }) {
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || 'Loading from GitHub failed. Try again in a moment.')
       setState({ status: 'idle' })
-      onLoad(data.text, data.name, { source: 'github', truncated: data.truncated, example })
+      onLoad(data.text, data.name, { source: 'github', truncated: data.truncated })
     } catch (err) {
       if (err.name === 'AbortError') return
       setState({ status: 'error', message: err.message })
@@ -157,18 +154,15 @@ function GitHubLoader({ onLoad, onBusy }) {
           <span role="alert" className="text-danger">{state.message}</span>
         ) : (
           <>
+            {/* the one way in without a repository: the sample's Story (the cards beside play it too) */}
             No repository in mind?{' '}
             <button
               type="button"
-              onClick={() => {
-                setRepo(`github.com/${EXAMPLE}`)
-                load(EXAMPLE, true)
-              }}
+              onClick={onDemo}
               className="press cursor-pointer text-soft underline decoration-line-hover underline-offset-4 hover:text-fg hover:decoration-soft"
             >
               Try a demo
-            </button>{' '}
-            with <span className="font-mono">{EXAMPLE}</span>.
+            </button>
           </>
         )}
       </p>
@@ -427,13 +421,7 @@ export default function LoadPage({ model, error, onLoad, onWatchDemo, onContinue
           </div>
 
           <div {...rise(440)} className={`flex max-w-[36rem] flex-col gap-5 ${riseClass}`}>
-            <GitHubLoader onLoad={onLoad} onBusy={setBusy} />
-            <div>
-              <Button className="min-h-10 px-4" onClick={onWatchDemo}>
-                <span aria-hidden="true" className="text-[10px]">▶</span>
-                Watch a demo
-              </Button>
-            </div>
+            <GitHubLoader onLoad={onLoad} onBusy={setBusy} onDemo={onWatchDemo} />
           </div>
 
           <div {...rise(520)} className={`flex max-w-[36rem] flex-col gap-3 ${riseClass}`}>

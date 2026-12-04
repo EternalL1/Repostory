@@ -13,7 +13,7 @@ import TeamPage from '../tabs/TeamPage'
 
 // keys keep the app's earlier name on purpose: renaming them would wipe every visitor's saved repo and theme
 const STORAGE_KEY = 'repograph.lastRepo'
-const DEMO_SAMPLE = 'storefront' // the landing's "Watch a demo", and the fallback for an unknown saved sample
+const DEMO_SAMPLE = 'storefront' // the landing's Try a demo and card fan, and the fallback for an unknown saved sample
 const SAVE_LIMIT = 4_000_000 // characters; about 20,000 commits
 
 const sampleModel = (id) => {
@@ -72,7 +72,7 @@ export default function App() {
         /* storage full or unavailable: still works for this session */
       }
       applyModel(next)
-      count(meta.example ? 'load_example' : next.source === 'github' ? 'load_github' : 'load_paste')
+      count(next.source === 'github' ? 'load_github' : 'load_paste')
     } catch (e) {
       setError(e.message)
     }
