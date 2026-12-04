@@ -445,7 +445,7 @@ function PeoplePicker({ people, removed, onChange }) {
   )
 }
 
-export default function StoryPage({ model }) {
+export default function StoryPage({ model, autoPlay = false }) {
   const people = useMemo(() => teamStats(model).authors, [model])
   const [removed, setRemoved] = useState(() => new Set())
   useEffect(() => setRemoved(new Set()), [model])
@@ -456,12 +456,15 @@ export default function StoryPage({ model }) {
     return storyStats(onlyAuthors(model, new Set(keep)))
   }, [model, people, removed])
   const leftOut = removed.size > 0 && people.some((p) => removed.has(p.name))
-  return <StoryView stats={stats} peopleLeftOut={leftOut} people={<PeoplePicker people={people} removed={removed} onChange={setRemoved} />} />
+  return <StoryView stats={stats} autoPlay={autoPlay} peopleLeftOut={leftOut} people={<PeoplePicker people={people} removed={removed} onChange={setRemoved} />} />
 }
 
-/** The Story's landing: intro, chapters, the summary card, and the player. `shared` = opened from a /w/ link. */
-export function StoryView({ stats, shared = false, people = null, peopleLeftOut = false }) {
-  const [open, setOpen] = useState(false)
+/**
+ * The Story's landing: intro, chapters, the summary card, and the player. `shared` = opened from a /w/ link;
+ * `autoPlay` = a repository was just loaded, so the player opens at once (out of the cover card, as a click would).
+ */
+export function StoryView({ stats, shared = false, autoPlay = false, people = null, peopleLeftOut = false }) {
+  const [open, setOpen] = useState(autoPlay)
   // the player opens out of this card and closes back into it
   const cover = useRef(null)
   const [saving, setSaving] = useState(false)

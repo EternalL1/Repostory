@@ -1,32 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import CommitGraph from '../components/CommitGraph'
-import { GIT_LOG_FILE_COMMAND, LOG_FILE } from '../lib/git'
-import { parseRepoInput } from '../lib/github'
+import '../components/story/story.css'
+import { Backdrop } from '../components/story/art'
+import { slidesFor } from '../components/story/slides'
+import { buildModel, GIT_LOG_FILE_COMMAND, LOG_FILE } from '../lib/git'
 import { SAMPLES } from '../lib/samples'
-import { Button, CopyButton, fieldClass, Segmented } from '../components/ui'
+import { storyStats } from '../lib/story'
+import { parseRepoInput } from '../lib/github'
+import { Button, CopyButton, fieldClass } from '../components/ui'
 import { PixelClipboard, PixelTerminal } from '../components/pixel'
-
-/** "462 commits · 8 people", read straight from the generated text (cheaper than building each graph). */
-function sampleSize(text) {
-  const lines = text.split('\n').filter((l) => l.startsWith('@@'))
-  const people = new Set(lines.map((l) => l.split('|')[2]))
-  return `${lines.length} commits · ${people.size} ${people.size === 1 ? 'person' : 'people'}`
-}
-
-const PREVIEW_ROWS = 13
-const SOURCES = [
-  { id: 'github', label: 'GitHub link' },
-  { id: 'log', label: 'Git log file' },
-]
 
 // the opening rises in once per visit; coming back to the tab later shows it at rest
 let introPlayed = false
 
-const HEADLINE = ['See', 'how', 'your', 'repository']
+// a question, not a claim: the answer is one paste away. The commit line climbs under the last word
+const HEADLINE = ['What’s', 'the', 'story', 'behind', 'your', 'repository?']
+const MARKED = 'repository?'
 const WORD_STEP = 70 // ms between words
 
 /**
- * A commit line under "grew" that steps up at each commit, ending higher than it started. On the opening it draws
+ * A commit line under "repository" that steps up at each commit, ending higher than it started. On the opening it draws
  * itself after the words land and each commit pops in as the line reaches it; afterwards it's static.
  */
 // `at`: when the line reaches each commit, worked out from its curve (easeInOutSine over 900ms)
@@ -37,12 +29,12 @@ const CLIMB = [
 ]
 const SINE_IN_OUT = 'cubic-bezier(0.37, 0, 0.63, 1)' // easings.net easeInOutSine: a steady pen, not a lunge
 
-function GrewMark({ intro, start }) {
+function ClimbMark({ intro, start }) {
   const t = (ms) => (intro ? { '--d': `${start + ms}ms` } : {})
   const draw = intro ? 'land-draw' : ''
   const pop = intro ? 'land-pop' : ''
   return (
-    <svg aria-hidden="true" viewBox="0 0 120 22" className="pointer-events-none absolute left-0 top-full w-full overflow-visible">
+    <svg aria-hidden="true" viewBox="0 0 120 22" className="pointer-events-none absolute right-[0.6em] top-full w-[2.6em] overflow-visible">
       <path
         d="M3 19H30L44 15H62L78 9H94L117 3"
         pathLength="1"
@@ -63,21 +55,47 @@ function GrewMark({ intro, start }) {
   )
 }
 
-/** Load a public GitHub repository: the server turns it into the same log format as a paste. */
-function GitHubLoader({ onLoad }) {
+const NUDGE = [0, -5, 5, -3, 3, 0].map((x) => ({ transform: `translateX(${x}px)` }))
+/** A small sideways shake: the press was heard, but there's nothing to load yet. Skipped with reduced motion. */
+function nudge(el) {
+  if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  el.animate(NUDGE, { duration: 280, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
+}
+
+// well-known public repositories to try with one tap; each loads live from GitHub (cached by the CDN)
+const EXAMPLES = ['facebook/react', 'vuejs/core', 'vercel/next.js']
+
+/**
+ * The landing's one input: a public GitHub repository. The server turns it into the same log format as a paste.
+ * `onBusy` gets the repository being read (or null), so the card fan can say so.
+ */
+function GitHubLoader({ onLoad, onBusy }) {
   const [repo, setRepo] = useState('')
   const [state, setState] = useState({ status: 'idle' })
   const request = useRef(null)
+  const field = useRef(null)
+  const box = useRef(null)
   useEffect(() => () => request.current?.abort(), [])
+  useEffect(() => onBusy?.(state.status === 'loading' ? state.label : null), [state, onBusy])
 
-  const load = async (e) => {
-    e.preventDefault()
-    const input = repo.trim()
-    if (!input) return
+  const load = async (value) => {
+    const input = value.trim()
+    const parsed = parseRepoInput(input)
+    // the button never greys out: pressed with nothing to load, it says why and points you at the box
+    if (!parsed) {
+      setState({
+        status: 'invalid',
+        message: input
+          ? 'That isn’t a GitHub repository link. Try github.com/owner/name.'
+          : 'Paste a GitHub repository link first, like github.com/owner/name. Private repository? Use a git log file below.',
+      })
+      field.current?.focus()
+      nudge(box.current)
+      return
+    }
     request.current?.abort()
     const controller = new AbortController()
     request.current = controller
-    const parsed = parseRepoInput(input)
     setState({ status: 'loading', label: parsed ? `${parsed.owner}/${parsed.name}` : input })
     try {
       const res = await fetch(`/api/github?repo=${encodeURIComponent(input)}`, { signal: controller.signal })
@@ -92,32 +110,69 @@ function GitHubLoader({ onLoad }) {
   }
 
   const loading = state.status === 'loading'
+  const invalid = state.status === 'invalid'
   return (
-    <form className="flex flex-col gap-2" onSubmit={load}>
-      <label htmlFor="githubRepo" className="text-sm font-medium">
-        A public repository
+    <form
+      noValidate
+      className="flex flex-col gap-3"
+      onSubmit={(e) => {
+        e.preventDefault()
+        load(repo)
+      }}
+    >
+      <label htmlFor="githubRepo" className="sr-only">
+        A public GitHub repository
       </label>
-      <div className="flex gap-2">
+      <div
+        ref={box}
+        className={`flex gap-2 rounded-xl border bg-panel p-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.18)] transition-[border-color] duration-150 max-sm:flex-col ${
+          invalid ? 'border-danger' : 'border-line-strong focus-within:border-accent'
+        }`}
+      >
         <input
+          ref={field}
           id="githubRepo"
           value={repo}
-          onChange={(e) => setRepo(e.target.value)}
+          onChange={(e) => {
+            setRepo(e.target.value)
+            if (invalid) setState({ status: 'idle' })
+          }}
+          aria-invalid={invalid || undefined}
+          aria-describedby="githubRepoHelp"
           placeholder="github.com/owner/name"
           autoComplete="off"
           spellCheck={false}
-          className={`${fieldClass} min-h-10 min-w-0 flex-1 font-mono text-xs`}
+          className="min-h-12 min-w-0 flex-1 bg-transparent px-3 font-mono text-base text-fg outline-none placeholder:text-muted"
         />
-        <Button type="submit" variant="primary" className="min-h-10 px-4" disabled={!repo.trim() || loading}>
-          {loading ? 'Loading…' : 'Load'}
+        <Button type="submit" variant="primary" className="min-h-12 px-5 text-base" disabled={loading}>
+          {loading ? 'Reading…' : 'Play its story'}
+          {!loading && <span aria-hidden="true">→</span>}
         </Button>
       </div>
-      <p className="m-0 text-xs text-muted" aria-live="polite">
+      <p id="githubRepoHelp" className="m-0 min-h-5 text-xs text-muted" aria-live="polite">
         {loading ? (
           `Reading ${state.label} from GitHub… big repositories take up to 15 seconds.`
-        ) : state.status === 'error' ? (
+        ) : state.status === 'error' || invalid ? (
           <span role="alert" className="text-danger">{state.message}</span>
         ) : (
-          'The newest 2,000 commits plus every branch. Private repositories and file stats: use the git log file.'
+          <>
+            Try{' '}
+            {EXAMPLES.map((ex, i) => (
+              <span key={ex}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRepo(`github.com/${ex}`)
+                    load(ex)
+                  }}
+                  className="press cursor-pointer font-mono text-soft underline decoration-line-hover underline-offset-4 hover:text-fg hover:decoration-soft"
+                >
+                  {ex}
+                </button>
+                {i < EXAMPLES.length - 1 ? ', ' : ''}
+              </span>
+            ))}
+          </>
         )}
       </p>
     </form>
@@ -131,10 +186,13 @@ function LogLoader({ error, onLoad }) {
   const [file, setFile] = useState('')
   const [pasting, setPasting] = useState(false)
   const [dragging, setDragging] = useState(false)
+  const [warning, setWarning] = useState('')
   const dragDepth = useRef(0)
+  const input = useRef(null)
 
   const readFile = async (f) => {
     if (!f) return
+    setWarning('')
     setText(await f.text())
     setFile(f.name)
     setPasting(false)
@@ -165,6 +223,17 @@ function LogLoader({ error, onLoad }) {
       className="flex flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault()
+        // like the link box, the button stays live and says what's missing instead of greying out
+        const missing = !text.trim()
+          ? `Drop ${LOG_FILE} here, or paste the log, first.`
+          : !lines
+            ? `No commits in that ${file ? 'file' : 'text'}. Run the command above and drop the ${LOG_FILE} it saves.`
+            : ''
+        if (missing) {
+          setWarning(missing)
+          nudge(input.current)
+          return
+        }
         onLoad(text, name.trim() || 'my-repo')
       }}
     >
@@ -190,24 +259,28 @@ function LogLoader({ error, onLoad }) {
         </h3>
         {pasting ? (
           <textarea
+            ref={input}
             aria-label="Git log"
+            aria-invalid={!!warning || undefined}
             value={text}
             onChange={(e) => {
               setText(e.target.value)
               setFile('')
+              setWarning('')
             }}
             {...drag}
             autoFocus
             spellCheck={false}
             placeholder="@@d8c7f83…|35a41d6… ae3c4f1…|Dan Lim|2026-10-13T19:10…"
-            className={`${fieldClass} block min-h-32 w-full resize-y py-2.5 font-mono text-xs leading-relaxed ${dragging ? 'border-accent bg-accent/5' : ''}`}
+            className={`${fieldClass} block min-h-32 w-full resize-y py-2.5 font-mono text-xs leading-relaxed ${dragging ? 'border-accent bg-accent/5' : warning ? 'border-danger' : ''}`}
           />
         ) : (
           <label
+            ref={input}
             htmlFor="logFile"
             {...drag}
             className={`press grid min-h-28 cursor-pointer place-items-center rounded-lg border border-dashed px-4 py-5 text-center transition-[border-color,background-color] duration-150 ${
-              dragging ? 'border-accent bg-accent/8' : text ? 'border-path/60 bg-path/5' : 'border-line-hover hover:border-soft hover:bg-panel-2'
+              dragging ? 'border-accent bg-accent/8' : warning ? 'border-danger bg-danger/5' : text ? 'border-path/60 bg-path/5' : 'border-line-hover hover:border-soft hover:bg-panel-2'
             }`}
           >
             <input id="logFile" type="file" accept=".txt,.log,text/plain" className="sr-only" onChange={(e) => readFile(e.target.files[0])} />
@@ -226,7 +299,14 @@ function LogLoader({ error, onLoad }) {
             )}
           </label>
         )}
-        <button type="button" onClick={() => setPasting((p) => !p)} className="press cursor-pointer self-start text-xs font-medium text-accent hover:underline">
+        <button
+          type="button"
+          onClick={() => {
+            setPasting((p) => !p)
+            setWarning('')
+          }}
+          className="press cursor-pointer self-start text-xs font-medium text-accent hover:underline"
+        >
           {pasting ? 'Drop a file instead' : 'Paste the log instead'}
         </button>
       </div>
@@ -236,18 +316,89 @@ function LogLoader({ error, onLoad }) {
           <label htmlFor="repoName" className="text-xs text-muted">Name</label>
           <input id="repoName" value={name} onChange={(e) => setName(e.target.value)} placeholder="my-repo" className={`${fieldClass} min-h-10 font-mono text-xs`} />
         </div>
-        <Button type="submit" variant="primary" className="min-h-10 px-4" disabled={!text.trim()}>
-          {lines ? `Visualize ${lines.toLocaleString('en-US')} commits` : 'Visualize'}
+        <Button type="submit" variant="primary" className="min-h-10 px-4">
+          Play its story <span aria-hidden="true">→</span>
         </Button>
       </div>
-      {error && <p role="alert" className="m-0 whitespace-pre-line text-sm text-danger">{error}</p>}
+      {(warning || error) && <p role="alert" className="m-0 whitespace-pre-line text-sm text-danger">{warning || error}</p>}
     </form>
   )
 }
 
-export default function LoadPage({ model, error, onLoad, onLoadSample, onOpenGraph }) {
-  const [source, setSource] = useState('github')
-  const samples = useMemo(() => SAMPLES.map((s) => ({ ...s, size: sampleSize(s.text()) })), [])
+// The demo's slides, fanned like the README thumbnail: streak behind on the left, the podium behind on the right,
+// the coder card in front. x, y in percent of the stack's width; r in degrees; h* = where each leans on hover.
+const DEMO_SAMPLE = SAMPLES.find((x) => x.id === 'storefront')
+const FAN = [
+  { id: 'streak', x: -26, y: 4, r: -9, hx: -30, hy: 5, hr: -12, delay: 80 },
+  { id: 'authors', x: 26, y: 4, r: 9, hx: 30, hy: 5, hr: 12, delay: 140 },
+  { id: 'card', x: 0, y: 0, r: 0, hx: 0, hy: -2, hr: 0, delay: 0 },
+]
+
+/**
+ * Three real Story slides from the demo repository, fanned out: a glimpse of what a load turns into, drawn by the
+ * same components the player uses, so it follows the theme and stays sharp. They deal out of one stack once per
+ * visit, lean apart on hover, and a click plays the demo.
+ */
+function CardFan({ intro, busy, onWatchDemo }) {
+  const slides = useMemo(() => {
+    const stats = storyStats(buildModel(DEMO_SAMPLE.text(), DEMO_SAMPLE.name))
+    return { stats, byId: new Map(slidesFor(stats).map((x) => [x.id, x])) }
+  }, [])
+
+  return (
+    <figure className="m-0 flex flex-col items-center gap-4">
+      <button
+        type="button"
+        onClick={onWatchDemo}
+        aria-label={`Watch a demo: the Story of ${DEMO_SAMPLE.name}`}
+        className="fan relative block aspect-[6/5] w-[440px] max-w-full cursor-pointer [container-type:inline-size]"
+      >
+        {/* on a dark page the night-sky slides would melt into it: a glow in the Story's colors sets them apart */}
+        <span aria-hidden="true" className={`fan-glow pointer-events-none absolute -inset-[6%] ${intro ? 'land-rise' : ''}`} style={{ '--d': '700ms' }} />
+        {FAN.map((f) => {
+          const slide = slides.byId.get(f.id)
+          if (!slide) return null
+          const { theme, backdrop, render: Render } = slide
+          return (
+            <span
+              key={f.id}
+              aria-hidden="true"
+              className={`fan-card absolute left-1/2 top-1/2 block w-[40cqw] overflow-hidden rounded-[2.4cqw] text-left ${intro ? 'fan-deal' : ''}`}
+              style={{
+                aspectRatio: '9 / 16',
+                containerType: 'size',
+                background: theme.bg,
+                color: theme.fg,
+                '--x': `${f.x}cqw`,
+                '--y': `${f.y}cqw`,
+                '--r': `${f.r}deg`,
+                '--hx': `${f.hx}cqw`,
+                '--hy': `${f.hy}cqw`,
+                '--hr': `${f.hr}deg`,
+                '--d': `${600 + f.delay}ms`,
+              }}
+            >
+              {backdrop && <Backdrop {...backdrop} />}
+              <Render s={slides.stats} theme={theme} />
+            </span>
+          )
+        })}
+      </button>
+      <figcaption className="text-xs text-muted" aria-live="polite">
+        {busy ? `Reading ${busy}…` : 'A demo Story. Tap it to play.'}
+      </figcaption>
+    </figure>
+  )
+}
+
+/**
+ * The first screen, input first: one question, one box for a GitHub link, and the Story it turns into, fanned out.
+ * Nothing to browse until a repository is in, so the first thing you explore is your own. A demo and the git log
+ * route for private repositories sit one click away.
+ */
+export default function LoadPage({ model, error, onLoad, onWatchDemo, onContinue }) {
+  const [privateRepo, setPrivateRepo] = useState(false)
+  const [busy, setBusy] = useState(null)
   const [intro] = useState(() => !introPlayed)
   useEffect(() => {
     introPlayed = true
@@ -257,83 +408,61 @@ export default function LoadPage({ model, error, onLoad, onLoadSample, onOpenGra
   const riseClass = intro ? 'land-rise' : ''
 
   return (
-    <main className="mx-auto grid max-w-[1240px] grid-cols-1 gap-x-14 gap-y-10 px-4 pb-16 pt-10 sm:px-8 sm:pt-14 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
-      <div className="flex min-w-0 flex-col gap-8 lg:row-span-2">
-        <div>
-          <h1 className="m-0 pb-4 text-[clamp(2rem,5vw,2.75rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-balance">
-            {HEADLINE.map((w, i) => (
-              <span key={w}>
-                <span {...rise(i * WORD_STEP)} className={intro ? 'land-word' : ''}>{w}</span>{' '}
-              </span>
-            ))}
-            <span {...rise(HEADLINE.length * WORD_STEP)} className={`relative inline-block ${intro ? 'land-word' : ''}`}>
-              grew
-              <GrewMark intro={intro} start={HEADLINE.length * WORD_STEP + 380} />
-            </span>
-          </h1>
-          <p {...rise(360)} className={`m-0 mt-4 text-base leading-relaxed text-soft text-pretty ${riseClass}`}>
-            Load a GitHub repository or your git log. Read it as a graph, where branches split and who works on what, then play it back as a
-            Story you can share.
-          </p>
-        </div>
-
-        <section {...rise(440)} aria-label="Load a repository" className={`rounded-xl border border-line bg-panel p-4 sm:p-5 ${riseClass}`}>
-          <Segmented options={SOURCES} value={source} onChange={setSource} label="Where the history comes from" className="flex w-full" />
-          <div key={source} className="land-swap mt-5">
-            {source === 'github' ? <GitHubLoader onLoad={onLoad} /> : <LogLoader error={error} onLoad={onLoad} />}
+    // the card fan's glow spills past the column; it's clipped at the window's edge, not the column's
+    <div className="overflow-x-clip">
+      <main className="mx-auto grid max-w-[1240px] grid-cols-1 items-start gap-x-12 gap-y-12 px-4 pb-16 pt-12 sm:px-8 sm:pt-20 lg:grid-cols-[minmax(0,1fr)_auto] lg:pt-24">
+        <div className="flex min-w-0 flex-col gap-8">
+          <div>
+            <h1 className="m-0 pb-4 text-[clamp(2.25rem,5.5vw,3.25rem)] font-semibold leading-[1.05] tracking-[-0.025em] text-balance">
+              {HEADLINE.map((w, i) => (
+                <span key={w}>
+                  <span {...rise(i * WORD_STEP)} className={`${w === MARKED ? 'relative inline-block' : ''} ${intro ? 'land-word' : ''}`}>
+                    {w}
+                    {w === MARKED && <ClimbMark intro={intro} start={HEADLINE.length * WORD_STEP + 380} />}
+                  </span>{' '}
+                </span>
+              ))}
+            </h1>
+            <p {...rise(360)} className={`m-0 mt-4 max-w-[34rem] text-lg leading-relaxed text-soft text-pretty ${riseClass}`}>
+              Paste a GitHub link. Repostory reads its history and plays it back as a Story: the biggest day, the longest streak, who
+              carried it. Then you get a card to share.
+            </p>
           </div>
-        </section>
-      </div>
 
-      {model && (
-        <section aria-label="Loaded repository" className="order-3 flex min-w-0 flex-col gap-3 lg:order-none">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h2 className="m-0 font-mono text-sm font-medium">{model.name}</h2>
-            <span className="text-xs tabular-nums text-muted">
-              {model.stats.commits} commits · {model.branches.length} branches · {model.authorCount} authors
-            </span>
+          <div {...rise(440)} className={`flex max-w-[36rem] flex-col gap-5 ${riseClass}`}>
+            <GitHubLoader onLoad={onLoad} onBusy={setBusy} />
+            <div>
+              <Button className="min-h-10 px-4" onClick={onWatchDemo}>
+                <span aria-hidden="true" className="text-[10px]">▶</span>
+                Watch a demo
+              </Button>
+            </div>
           </div>
-          {/* the graph grows in from the top: on the opening, and again whenever a different repository loads */}
-          <div key={`${model.name}:${model.stats.commits}`} {...rise(520)} className="land-grow relative overflow-hidden rounded-xl border border-line bg-panel">
-            <CommitGraph model={model} compact={PREVIEW_ROWS} onSelect={(hash) => onOpenGraph(hash)} />
-            {model.order.length > PREVIEW_ROWS && (
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-24 bg-gradient-to-t from-panel to-transparent" />
+
+          <div {...rise(520)} className={`flex max-w-[36rem] flex-col gap-3 ${riseClass}`}>
+            <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+              <button type="button" onClick={() => setPrivateRepo((p) => !p)} aria-expanded={privateRepo} className="press cursor-pointer text-left hover:text-fg">
+                Private repository? Use a git log file, read in your browser and never uploaded.
+              </button>
+              {model && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <button type="button" onClick={onContinue} className="press cursor-pointer hover:text-fg">
+                    Back to <span className="font-mono text-soft">{model.name}</span> →
+                  </button>
+                </>
+              )}
+            </p>
+            {privateRepo && (
+              <section aria-label="Load a git log file" className="land-swap rounded-xl border border-line bg-panel p-4 sm:p-5">
+                <LogLoader error={error} onLoad={onLoad} />
+              </section>
             )}
           </div>
-          <p className="m-0 text-xs text-muted">Click any commit to open it in the graph.</p>
-        </section>
-      )}
+        </div>
 
-      {model && (
-        <section {...rise(600)} aria-labelledby="samplesTitle" className={`order-2 min-w-0 lg:order-none ${riseClass}`}>
-          <h2 id="samplesTitle" className="m-0 mb-2 text-sm font-semibold">Try a sample</h2>
-          <p className="m-0 mb-3 text-xs text-muted">Fictional repositories, generated in your browser.</p>
-          <ul className="m-0 list-none border-t border-line p-0">
-            {samples.map((s) => {
-              const loaded = s.name === model.name
-              return (
-                <li key={s.id} className="border-b border-line">
-                  <button
-                    type="button"
-                    onClick={() => onLoadSample(s.id)}
-                    aria-current={loaded ? 'true' : undefined}
-                    className="group flex w-full cursor-pointer items-center gap-4 px-1 py-2.5 text-left transition-colors duration-150 hover:bg-fg/[0.04]"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-mono text-sm text-fg">{s.name}</span>
-                      <span className="block truncate text-xs text-muted">{s.blurb}</span>
-                    </span>
-                    <span className="flex-none text-right text-xs text-muted max-sm:hidden">{s.size}</span>
-                    <span className={`w-16 flex-none text-right text-xs ${loaded ? 'text-path' : 'text-soft group-hover:text-fg'}`}>
-                      {loaded ? 'Loaded' : 'Open →'}
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      )}
-    </main>
+        <CardFan intro={intro} busy={busy} onWatchDemo={onWatchDemo} />
+      </main>
+    </div>
   )
 }

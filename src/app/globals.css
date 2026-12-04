@@ -30,7 +30,7 @@ body {
   animation: land-word 650ms var(--ease-out-strong) both;
   animation-delay: var(--d, 0ms);
 }
-/* the mark under "grew": lines draw (paths use pathLength="1"), commits pop in */
+/* the mark under "repository": lines draw (paths use pathLength="1"), commits pop in */
 @keyframes land-draw {
   from { stroke-dashoffset: 1; }
 }
@@ -48,19 +48,65 @@ body {
   animation: land-pop 320ms var(--ease-out-strong) both;
   animation-delay: var(--d, 0ms);
 }
-/* the graph preview grows down from its first commit */
-@keyframes land-grow {
-  from { clip-path: inset(0 0 100% 0 round 12px); }
-  to { clip-path: inset(0 0 0 0 round 12px); }
+/* the landing's card fan. On the dark page the cards get a light edge and a glow in the Story's colors behind them,
+   or the night-sky slides melt into the background; on the light page a plain shadow is enough */
+.fan {
+  --fan-edge: rgb(255 255 255 / 0.16);
+  --fan-shadow: rgb(0 0 0 / 0.55);
+  --fan-glow: 0.55;
 }
-.land-grow {
-  animation: land-grow 800ms var(--ease-out-strong) both;
+:root[data-theme="light"] .fan {
+  --fan-edge: rgb(0 0 0 / 0.08);
+  --fan-shadow: rgb(0 0 0 / 0.25);
+  --fan-glow: 0;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .fan {
+    --fan-edge: rgb(0 0 0 / 0.08);
+    --fan-shadow: rgb(0 0 0 / 0.25);
+    --fan-glow: 0;
+  }
+}
+.fan-glow {
+  opacity: var(--fan-glow);
+  background:
+    radial-gradient(closest-side at 22% 45%, var(--color-story-c), transparent),
+    radial-gradient(closest-side at 50% 35%, var(--color-story-b), transparent),
+    radial-gradient(closest-side at 78% 55%, var(--color-story-a), transparent);
+  filter: blur(48px);
+}
+/* each card sits at its own --x/--y/--r, and leans to --hx/--hy/--hr on hover */
+.fan-card {
+  box-shadow: 0 0 0 1px var(--fan-edge), inset 0 1px 0 rgb(255 255 255 / 0.08), 0 18px 40px var(--fan-shadow);
+  transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--r));
+  transition: transform 250ms var(--ease-out-strong), scale 160ms var(--ease-out-strong);
+}
+@media (hover: hover) and (pointer: fine) {
+  .fan:hover .fan-card {
+    transform: translate(-50%, -50%) translate(var(--hx), var(--hy)) rotate(var(--hr));
+  }
+}
+.fan:active .fan-card {
+  scale: 0.98;
+}
+/* once per visit they deal out of one stack: from the middle, a little low and small, to their places. `backwards`,
+   not `both`, so once dealt the hover transition owns the transform again */
+@keyframes fan-deal {
+  from { opacity: 0; transform: translate(-50%, -50%) translateY(6cqw) scale(0.94); }
+}
+.fan-deal {
+  animation: fan-deal 700ms var(--ease-out-strong) backwards;
   animation-delay: var(--d, 0ms);
 }
 @media (prefers-reduced-motion: reduce) {
+  .fan-deal {
+    animation-name: land-fade;
+  }
+  .fan-card {
+    transition: none;
+  }
   .land-rise,
-  .land-word,
-  .land-grow {
+  .land-word {
     animation-name: land-fade;
     animation-delay: 0ms;
     filter: none;

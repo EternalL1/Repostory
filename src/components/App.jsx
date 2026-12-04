@@ -13,11 +13,11 @@ import TeamPage from '../tabs/TeamPage'
 
 // keys keep the app's earlier name on purpose: renaming them would wipe every visitor's saved repo and theme
 const STORAGE_KEY = 'repograph.lastRepo'
-const DEFAULT_SAMPLE = 'storefront'
+const DEMO_SAMPLE = 'storefront' // the landing's "Watch a demo", and the fallback for an unknown saved sample
 const SAVE_LIMIT = 4_000_000 // characters; about 20,000 commits
 
 const sampleModel = (id) => {
-  const s = SAMPLES.find((x) => x.id === id) || SAMPLES.find((x) => x.id === DEFAULT_SAMPLE)
+  const s = SAMPLES.find((x) => x.id === id) || SAMPLES.find((x) => x.id === DEMO_SAMPLE)
   return buildModel(s.text(), s.name)
 }
 
@@ -32,7 +32,8 @@ function initialModel() {
   } catch {
     /* fall back to the default sample */
   }
-  return sampleModel(DEFAULT_SAMPLE)
+  // a first visit starts on the landing with nothing loaded: the first history you explore is your own
+  return null
 }
 
 /** The whole Repostory app: tabs, the loaded repository, and every page. */
@@ -40,12 +41,15 @@ export default function App() {
   const [model, setModel] = useState(initialModel)
   const [tab, setTab] = useState('load')
   const [selected, setSelected] = useState(null)
-  const [comparison, setComparison] = useState(() => defaultComparison(model))
+  const [comparison, setComparison] = useState(() => (model ? defaultComparison(model) : {}))
   const [error, setError] = useState('')
+  // a fresh load opens the Story player straight away; switching tabs later doesn't replay it
+  const [autoPlay, setAutoPlay] = useState(false)
 
   // each tab starts at its top, not wherever the previous tab was scrolled to
   useEffect(() => {
     window.scrollTo(0, 0)
+    if (tab !== 'story') setAutoPlay(false)
   }, [tab])
 
   const applyModel = (next) => {
@@ -53,7 +57,8 @@ export default function App() {
     setSelected(null)
     setComparison(defaultComparison(next))
     setError('')
-    setTab('graph')
+    setTab('story')
+    setAutoPlay(true)
   }
 
   const loadText = (text, name, meta = {}) => {
@@ -97,17 +102,14 @@ export default function App() {
           model={model}
           error={error}
           onLoad={loadText}
-          onLoadSample={loadSample}
-          onOpenGraph={(hash) => {
-            if (hash) setSelected(hash)
-            setTab('graph')
-          }}
+          onWatchDemo={() => loadSample(DEMO_SAMPLE)}
+          onContinue={() => setTab('story')}
         />
       )}
       {tab === 'graph' && <GraphPage model={model} selected={selected} onSelect={setSelected} onSetCompare={setCompareSide} />}
       {tab === 'compare' && <ComparePage model={model} comparison={comparison} onChange={setComparison} />}
       {tab === 'team' && <TeamPage model={model} />}
-      {tab === 'story' && <StoryPage model={model} />}
+      {tab === 'story' && <StoryPage model={model} autoPlay={autoPlay} />}
     </div>
   )
 }
