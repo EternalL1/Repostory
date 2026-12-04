@@ -7,11 +7,14 @@ import { dailyEvents } from './schema'
 export const EVENTS = [
   'load_sample', // a sample repository picked on the Load tab
   'load_paste', // a pasted or dropped git log
-  'load_github', // a GitHub link (counted in the browser: cached answers never reach the server)
+  'load_github', // a GitHub link typed or pasted (counted in the browser: cached answers never reach the server)
+  'load_example', // one of the landing's example repositories (facebook/react…), picked instead of one's own
   'story_finished', // the Story played to its last slide, on the Story tab
   'shared_story_finished', // the same, on a shared link's page
   'share_created', // a share link made (counted by the server when it saves one)
   'share_people_left_out', // a share link made with someone left out under People in this Story (sent by the browser)
+  'poster_shared', // the Story's image sent through the phone's share sheet
+  'poster_saved', // the Story's image downloaded (desktop, or where the share sheet isn't offered)
 ] as const
 export type ProductEvent = (typeof EVENTS)[number]
 

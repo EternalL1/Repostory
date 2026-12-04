@@ -418,17 +418,20 @@ export async function renderCardPng(s: StoryStats, style: CardStyle = DEFAULT_CA
   return new Promise((resolve) => c.toBlob(resolve, 'image/png'))
 }
 
-/** Shares the card where the browser can (phones), otherwise downloads it. */
-export async function savePoster(s: StoryStats, style: CardStyle = DEFAULT_CARD) {
+/**
+ * Shares the card where the browser can (phones), otherwise downloads it. Says which happened, or null when nothing
+ * left the page (the share sheet was closed, or the card couldn't be drawn).
+ */
+export async function savePoster(s: StoryStats, style: CardStyle = DEFAULT_CARD): Promise<'shared' | 'saved' | null> {
   const blob = await renderCardPng(s, style)
-  if (!blob) return
+  if (!blob) return null
   const file = new File([blob], `${s.name.replace(/[^\w.-]+/g, '-')}-story.png`, { type: 'image/png' })
   if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
     try {
       await navigator.share({ files: [file], title: `${s.name} on Repostory` })
-      return
+      return 'shared'
     } catch (e) {
-      if ((e as Error)?.name === 'AbortError') return // the viewer closed the share sheet
+      if ((e as Error)?.name === 'AbortError') return null // the viewer closed the share sheet
       /* refused: fall through to a download */
     }
   }
@@ -438,4 +441,5 @@ export async function savePoster(s: StoryStats, style: CardStyle = DEFAULT_CARD)
   a.download = file.name
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+  return 'saved'
 }
