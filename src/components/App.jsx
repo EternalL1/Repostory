@@ -98,13 +98,7 @@ export default function App() {
     <div className="min-h-screen bg-ink font-sans text-sm leading-normal text-fg">
       <Header tab={tab} onTab={setTab} model={model} />
       {tab === 'load' && (
-        <LoadPage
-          model={model}
-          error={error}
-          onLoad={loadText}
-          onWatchDemo={() => loadSample(DEMO_SAMPLE)}
-          onContinue={() => setTab('story')}
-        />
+        <LoadPage error={error} onLoad={loadText} onWatchDemo={() => loadSample(DEMO_SAMPLE)} />
       )}
       {tab === 'graph' && <GraphPage model={model} selected={selected} onSelect={setSelected} onSetCompare={setCompareSide} />}
       {tab === 'compare' && <ComparePage model={model} comparison={comparison} onChange={setComparison} />}

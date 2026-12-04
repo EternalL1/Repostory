@@ -385,7 +385,7 @@ function CardFan({ intro, onWatchDemo }) {
  * Nothing to browse until a repository is in, so the first thing you explore is your own. A demo and the git log
  * route for private repositories sit one click away.
  */
-export default function LoadPage({ model, error, onLoad, onWatchDemo, onContinue }) {
+export default function LoadPage({ error, onLoad, onWatchDemo }) {
   const [privateRepo, setPrivateRepo] = useState(false)
   const [intro] = useState(() => !introPlayed)
   useEffect(() => {
@@ -422,28 +422,17 @@ export default function LoadPage({ model, error, onLoad, onWatchDemo, onContinue
           </div>
 
           <div {...rise(520)} className={`flex max-w-[36rem] flex-col ${riseClass}`}>
-            <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-              <button
-                type="button"
-                onClick={() => setPrivateRepo((p) => !p)}
-                aria-expanded={privateRepo}
-                aria-controls="privateRepo"
-                className="press cursor-pointer text-left hover:text-fg"
-              >
-                Private repository? Use a git log file, read in your browser and never uploaded.{' '}
-                <svg aria-hidden="true" viewBox="0 0 10 10" className="land-chevron inline-block size-2.5 align-[-0.05em]" data-open={privateRepo || undefined}>
-                  <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-              {model && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <button type="button" onClick={onContinue} className="press cursor-pointer hover:text-fg">
-                    Back to <span className="font-mono text-soft">{model.name}</span> →
-                  </button>
-                </>
-              )}
-            </p>
+            {/* a sentence, not a button shape: it answers a press by dimming (scaling a line of text wobbles it), and
+                stays lit while its panel is open */}
+            <button
+              type="button"
+              onClick={() => setPrivateRepo((p) => !p)}
+              aria-expanded={privateRepo}
+              aria-controls="privateRepo"
+              className="land-toggle cursor-pointer self-start text-left text-xs text-muted"
+            >
+              Private repository? Use a git log file, read in your browser and never uploaded.
+            </button>
             {/* unfolds rather than pops in, and folds away the same way; inert while closed */}
             <div id="privateRepo" className="land-unfold" data-open={privateRepo || undefined} inert={!privateRepo}>
               <div>
