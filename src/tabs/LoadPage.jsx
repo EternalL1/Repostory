@@ -62,6 +62,50 @@ function nudge(el) {
   el.animate(NUDGE, { duration: 280, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
 }
 
+/** --ease-in-out-strong, cubic-bezier(0.77, 0, 0.175, 1), as a function of progress (for motion CSS can't drive). */
+function easeInOutStrong(t) {
+  const [x1, y1, x2, y2] = [0.77, 0, 0.175, 1]
+  const at = (a, b, s) => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3
+  // the curve's parameter for this x, by bisection: plenty for one scroll a frame
+  let lo = 0
+  let hi = 1
+  for (let i = 0; i < 20; i++) {
+    const mid = (lo + hi) / 2
+    if (at(x1, x2, mid) < t) lo = mid
+    else hi = mid
+  }
+  return at(y1, y2, (lo + hi) / 2)
+}
+
+/**
+ * Scrolls the window to `to` like a camera move: eased in and out, about as long as the distance asks (380–620ms).
+ * The viewer takes over at once: a wheel, touch or key stops it where it is. Reduced motion jumps there instead.
+ */
+function panTo(to) {
+  const from = window.scrollY
+  const distance = to - from
+  if (Math.abs(distance) < 2) return
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    window.scrollTo(0, to)
+    return
+  }
+  const duration = Math.min(620, Math.max(380, Math.abs(distance) * 0.9))
+  const start = performance.now()
+  let raf = 0
+  const stop = () => {
+    cancelAnimationFrame(raf)
+    for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown']) window.removeEventListener(e, stop)
+  }
+  for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown']) window.addEventListener(e, stop, { passive: true })
+  const frame = (now) => {
+    const t = Math.min(1, (now - start) / duration)
+    window.scrollTo(0, from + distance * easeInOutStrong(t))
+    if (t < 1) raf = requestAnimationFrame(frame)
+    else stop()
+  }
+  raf = requestAnimationFrame(frame)
+}
+
 
 /**
  * The landing's one input: a public GitHub repository. The server turns it into the same log format as a paste.
@@ -387,6 +431,20 @@ function CardFan({ intro, onWatchDemo }) {
  */
 export default function LoadPage({ error, onLoad, onWatchDemo }) {
   const [privateRepo, setPrivateRepo] = useState(false)
+  const toggle = useRef(null)
+  const panel = useRef(null)
+  // opening the private panel pans down to it, like a camera, as it rises into frame: far enough to show it whole,
+  // never so far that the line that opened it leaves the top. Closing leaves the page where it is
+  useEffect(() => {
+    if (!privateRepo) return
+    const header = document.querySelector('header')?.offsetHeight ?? 0
+    const line = toggle.current.getBoundingClientRect().top + window.scrollY
+    // the panel's height once open (its contents are laid out already, only clipped)
+    const bottom = panel.current.getBoundingClientRect().top + window.scrollY + panel.current.firstElementChild.scrollHeight
+    const want = bottom + 24 - window.innerHeight
+    const most = line - header - 16
+    if (want > window.scrollY) panTo(Math.min(want, most))
+  }, [privateRepo])
   const [intro] = useState(() => !introPlayed)
   useEffect(() => {
     introPlayed = true
@@ -425,6 +483,7 @@ export default function LoadPage({ error, onLoad, onWatchDemo }) {
             {/* a sentence, not a button shape: it answers a press by dimming (scaling a line of text wobbles it), and
                 stays lit while its panel is open */}
             <button
+              ref={toggle}
               type="button"
               onClick={() => setPrivateRepo((p) => !p)}
               aria-expanded={privateRepo}
@@ -433,8 +492,8 @@ export default function LoadPage({ error, onLoad, onWatchDemo }) {
             >
               Private repository? Use a git log file, read in your browser and never uploaded.
             </button>
-            {/* unfolds rather than pops in, and folds away the same way; inert while closed */}
-            <div id="privateRepo" className="land-unfold" data-open={privateRepo || undefined} inert={!privateRepo}>
+            {/* unfolds as its contents rise into frame, and folds away the same way; inert while closed */}
+            <div ref={panel} id="privateRepo" className="land-unfold" data-open={privateRepo || undefined} inert={!privateRepo}>
               <div>
                 <section aria-label="Load a git log file" className="mt-3 rounded-xl border border-line bg-panel p-4 sm:p-5">
                   <LogLoader error={error} onLoad={onLoad} />
