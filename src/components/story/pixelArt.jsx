@@ -145,12 +145,12 @@ const CURSOR = { x: 4, y: 13 }
 
 /**
  * A persona's mascot as wide as `size` (any CSS length). Rows shorter than 16 are padded with empty pixels.
- * `alive`: each mascot gets one small, slow idle, for the slides it lives on: the owl blinks, the bird hops, the
- * coffee steams, the sun's rays twinkle, the hacker's cursor blinks.
+ * Wherever one appears it has one small, slow idle: the owl blinks, the bird hops, the coffee steams, the sun's rays
+ * twinkle, the hacker's cursor blinks.
  */
-export function Mascot({ name, size, className = '', alive = false }) {
+export function Mascot({ name, size, className = '' }) {
   const { map, colors } = MASCOTS[name]
-  const idle = alive ? name : null
+  const idle = name
   const steaming = idle === 'Morning Maker'
   const rows = map.map((r) => r.padEnd(16, '.'))
   const pixel = (ch, x, y, fill = colors[ch]) => <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={fill} />

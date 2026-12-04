@@ -153,12 +153,6 @@
   opacity: 1;
   transform: none;
 }
-@keyframes story-swap {
-  from { opacity: 0; transform: scale(0.6); }
-}
-.story-swap {
-  animation: story-swap 220ms var(--ease-out-strong) both;
-}
 
 /* Coder card: dealt from across the table. It flies in face down from far away (ease-out), lands, lifts toward the
    viewer as it flips over (ease-in-out), then settles. Its shadow follows its height above the table. */
@@ -260,6 +254,52 @@
 .story-star {
   animation-duration: 2800ms;
 }
+/* the When slide's biomes, each with one slow idle: fireflies wander and glow, mist slides back and forth, the
+   windmill turns, the sea glints and a sailboat drifts, windows light up and go dark */
+@keyframes story-firefly {
+  0%, 100% { opacity: 0; transform: translate(0, 0); }
+  30%, 60% { opacity: 1; }
+  50% { transform: translate(var(--dx, 1px), -1px); }
+}
+.story-firefly {
+  opacity: 0;
+  animation: story-firefly var(--ms, 4000ms) ease-in-out infinite;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes story-mist {
+  0%, 100% { transform: translateX(-1px); }
+  50% { transform: translateX(2px); }
+}
+.story-mist {
+  animation: story-mist 7s ease-in-out infinite;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes story-windmill {
+  to { transform: rotate(360deg); }
+}
+.story-windmill {
+  animation: story-windmill 14s linear infinite;
+}
+.story-glint-px {
+  animation: story-twinkle-px 3000ms ease-in-out infinite;
+  animation-delay: var(--d, 0ms);
+  opacity: 0.35;
+}
+@keyframes story-sail {
+  0%, 100% { transform: translateX(-3px); }
+  50% { transform: translateX(4px); }
+}
+.story-sail {
+  animation: story-sail 16s ease-in-out infinite;
+}
+@keyframes story-window {
+  0%, 100% { opacity: 0.15; }
+  40%, 70% { opacity: 1; }
+}
+.story-window {
+  animation: story-window var(--ms, 6000ms) ease-in-out infinite;
+  animation-delay: var(--d, 0ms);
+}
 @keyframes story-cursor {
   0%, 49% { opacity: 1; }
   50%, 100% { opacity: 0; }
@@ -307,7 +347,6 @@
 .story-paused .story-log,
 .story-paused .story-flame,
 .story-paused .story-spark,
-.story-paused .story-swap,
 .story-paused .story-deal,
 .story-paused .story-deal-in,
 .story-paused .story-deal-shadow,
@@ -320,6 +359,12 @@
 .story-paused .story-star,
 .story-paused .story-shine-px,
 .story-paused .story-cursor,
+.story-paused .story-firefly,
+.story-paused .story-mist,
+.story-paused .story-windmill,
+.story-paused .story-glint-px,
+.story-paused .story-sail,
+.story-paused .story-window,
 .story-paused .story-drop,
 .story-paused .story-stamp,
 .story-paused .story-pin,
@@ -363,8 +408,20 @@
   .story-ray,
   .story-star,
   .story-shine-px,
-  .story-cursor {
+  .story-cursor,
+  .story-mist,
+  .story-windmill,
+  .story-glint-px,
+  .story-sail,
+  .story-window {
     animation: none;
+  }
+  .story-window {
+    opacity: 1;
+  }
+  .story-firefly {
+    animation: none;
+    opacity: 0.8;
   }
   .story-steam-still {
     display: inline;
@@ -385,7 +442,6 @@
   .story-holo {
     display: none;
   }
-  .story-swap,
   .story-deal,
   .story-deal-shadow,
   .story-log,
