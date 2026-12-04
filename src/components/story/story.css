@@ -202,6 +202,71 @@
   animation: story-deal-shadow 1800ms var(--ease-in-out-strong) both;
   animation-delay: var(--d, 0ms);
 }
+/* once face up, the energy bar charges hour by hour: each bar rises from its baseline (a fill, like a meter) */
+@keyframes story-charge {
+  from { transform: scaleY(0.15); opacity: 0; }
+}
+.story-charge {
+  transform-origin: 50% 100%;
+  animation: story-charge 400ms var(--ease-out-strong) both;
+  animation-delay: var(--d, 0ms);
+}
+/* the coffee's steam, like the sparks but slower and softer: each pixel rises off the rim (px are the mascot's own
+   pixels inside its SVG), sways --dx and fades */
+@keyframes story-steam {
+  from { opacity: 0; transform: translate(0, 0); }
+  25% { opacity: 0.9; }
+  to { opacity: 0; transform: translate(var(--dx, 0), -4px); }
+}
+.story-steam {
+  opacity: 0;
+  animation: story-steam var(--ms, 2800ms) ease-out infinite backwards;
+  animation-delay: var(--d, 0ms);
+}
+.story-steam-still {
+  display: none;
+}
+/* the mascots' idles: each one small and slow, so the slide stays calm. The owl blinks (a frame, every few seconds),
+   the bird hops twice now and then, the sun's rays and the sky's stars twinkle, the hacker's cursor blinks */
+@keyframes story-blink {
+  0%, 93% { opacity: 0; }
+  94%, 97% { opacity: 1; }
+  98%, 100% { opacity: 0; }
+}
+.story-blink {
+  opacity: 0;
+  animation: story-blink 4200ms step-end infinite;
+}
+@keyframes story-hop {
+  0%, 84% { transform: none; }
+  86% { transform: translateY(-1px); }
+  89% { transform: none; }
+  91% { transform: translateY(-1px); }
+  94%, 100% { transform: none; }
+}
+.story-hop {
+  animation: story-hop 3600ms step-end infinite;
+}
+@keyframes story-twinkle-px {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.story-ray,
+.story-star,
+.story-shine-px {
+  animation: story-twinkle-px 3200ms ease-in-out infinite;
+  animation-delay: var(--d, 0ms);
+}
+.story-star {
+  animation-duration: 2800ms;
+}
+@keyframes story-cursor {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+.story-cursor {
+  animation: story-cursor 1060ms step-end infinite;
+}
 .story-holo {
   background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.65) 45%, rgba(163, 230, 53, 0.35) 52%, rgba(255, 126, 182, 0.3) 58%, transparent 70%);
   mix-blend-mode: overlay;
@@ -247,6 +312,14 @@
 .story-paused .story-deal-in,
 .story-paused .story-deal-shadow,
 .story-paused .story-holo,
+.story-paused .story-charge,
+.story-paused .story-steam,
+.story-paused .story-blink,
+.story-paused .story-hop,
+.story-paused .story-ray,
+.story-paused .story-star,
+.story-paused .story-shine-px,
+.story-paused .story-cursor,
 .story-paused .story-drop,
 .story-paused .story-stamp,
 .story-paused .story-pin,
@@ -275,6 +348,26 @@
   .story-bar,
   .story-backdrop {
     animation-delay: 0ms !important;
+  }
+  .story-charge {
+    animation-name: story-fade;
+    animation-delay: 0ms !important;
+  }
+  /* the steam holds still, as drawn */
+  .story-steam {
+    display: none;
+  }
+  /* the idles rest: eyes open, feet down, rays and stars lit, cursor shown */
+  .story-blink,
+  .story-hop,
+  .story-ray,
+  .story-star,
+  .story-shine-px,
+  .story-cursor {
+    animation: none;
+  }
+  .story-steam-still {
+    display: inline;
   }
   /* no swinging, sliding or rising: these just fade in (at their rest pose, so the stamp keeps its tilt) */
   .story-drop,

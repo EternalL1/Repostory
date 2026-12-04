@@ -126,13 +126,74 @@ export const MASCOTS = {
   },
 }
 
-/** A persona's mascot as wide as `size` (any CSS length). Rows shorter than 16 are padded with empty pixels. */
-export function Mascot({ name, size, className = '' }) {
+// The coffee's steam, drifting like the campfire's sparks: single pixels rise from the cup, sway a pixel to one side
+// and fade, each at its own pace and start so they never move in step. x is where each leaves the rim.
+const STEAM = [
+  { x: 4, dx: 1, ms: 2600, d: 0 },
+  { x: 9, dx: -1, ms: 3100, d: 700 },
+  { x: 12, dx: 1, ms: 2800, d: 1300 },
+  { x: 5, dx: -1, ms: 3300, d: 1900 },
+  { x: 8, dx: 1, ms: 2700, d: 400 },
+  { x: 13, dx: -1, ms: 3000, d: 2400 },
+]
+const STEAM_ROWS = 4 // the map's steam rows, drawn as is when motion is reduced
+
+// The owl's eyes (whites and pupils in rows 4–7): for a blink they're covered in feathers, with a dark lash line
+const OWL_EYES = { rows: [4, 7], lash: 6, lashX: [3, 4, 5, 10, 11, 12] }
+// where the hacker's cursor blinks on the laptop screen
+const CURSOR = { x: 4, y: 13 }
+
+/**
+ * A persona's mascot as wide as `size` (any CSS length). Rows shorter than 16 are padded with empty pixels.
+ * `alive`: each mascot gets one small, slow idle, for the slides it lives on: the owl blinks, the bird hops, the
+ * coffee steams, the sun's rays twinkle, the hacker's cursor blinks.
+ */
+export function Mascot({ name, size, className = '', alive = false }) {
   const { map, colors } = MASCOTS[name]
+  const idle = alive ? name : null
+  const steaming = idle === 'Morning Maker'
   const rows = map.map((r) => r.padEnd(16, '.'))
+  const pixel = (ch, x, y, fill = colors[ch]) => <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={fill} />
+  const body = rows.flatMap((row, y) =>
+    steaming && y < STEAM_ROWS
+      ? []
+      : [...row].map((ch, x) => {
+          if (!colors[ch]) return null
+          // the rays twinkle in two sets, half a beat apart
+          if (idle === 'Daytime Shipper' && ch === 'Y') return <rect key={`${x}-${y}`} className="story-ray" x={x} y={y} width="1" height="1" fill={colors.Y} style={{ '--d': `${((x + y) % 2) * -1600}ms` }} />
+          return pixel(ch, x, y)
+        }),
+  )
   return (
     <svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true" className={className} style={{ width: size, height: 'auto', display: 'block' }}>
-      {rows.flatMap((row, y) => [...row].map((ch, x) => (colors[ch] ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={colors[ch]} /> : null)))}
+      {idle === 'Early Bird' ? <g className="story-hop">{body}</g> : body}
+      {idle === 'Night Owl' && (
+        <g className="story-blink">
+          {rows.slice(OWL_EYES.rows[0], OWL_EYES.rows[1] + 1).flatMap((row, i) => {
+            const y = OWL_EYES.rows[0] + i
+            return [...row].map((ch, x) => (ch === 'W' || ch === 'K' ? pixel(ch, x, y, y === OWL_EYES.lash && OWL_EYES.lashX.includes(x) ? colors.D : colors.B) : null))
+          })}
+        </g>
+      )}
+      {idle === 'Evening Hacker' && <rect className="story-cursor" x={CURSOR.x} y={CURSOR.y} width="1" height="1" fill="#ffffff" />}
+      {steaming && (
+        <>
+          {STEAM.map((p) => (
+            <rect
+              key={p.x}
+              className="story-steam"
+              x={p.x}
+              y={STEAM_ROWS - 1}
+              width="1"
+              height="1"
+              fill={colors.S}
+              style={{ '--dx': `${p.dx}px`, '--ms': `${p.ms}ms`, '--d': `${p.d}ms` }}
+            />
+          ))}
+          {/* with reduced motion the steam holds still, as drawn in the map */}
+          <g className="story-steam-still">{rows.slice(0, STEAM_ROWS).flatMap((row, y) => [...row].map((ch, x) => (colors[ch] ? pixel(ch, x, y) : null)))}</g>
+        </>
+      )}
     </svg>
   )
 }
@@ -141,9 +202,18 @@ export function Mascot({ name, size, className = '' }) {
 const SUN = ['..YYY..', '.YYYYY.', 'YYYWYYY', 'YYWYYYY', 'YYYYYYY', '.YYYYY.', '..YYY..']
 const MOON = ['..MMM..', '.MMM...', 'MMM....', 'MMM....', 'MMM....', '.MMM...', '..MMM..']
 const SKY_COLORS = { Y: '#ffd23f', W: '#fff4b8', M: '#f4f1d8' }
+// two faint stars keeping the moon company, in the space its crescent leaves
+const MOON_STARS = [{ x: 5, y: 1, d: 0 }, { x: 4, y: 5, d: -1400 }]
+
+/** The sun or the moon. The sun's shine glints now and then; the stars by the moon twinkle. */
 export const PixelSky = ({ moon, size }) => (
   <svg viewBox="0 0 7 7" shapeRendering="crispEdges" aria-hidden="true" style={{ width: size, height: 'auto', display: 'block' }}>
-    {(moon ? MOON : SUN).flatMap((row, y) => [...row].map((ch, x) => (SKY_COLORS[ch] ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={SKY_COLORS[ch]} /> : null)))}
+    {(moon ? MOON : SUN).flatMap((row, y) =>
+      [...row].map((ch, x) =>
+        SKY_COLORS[ch] ? <rect key={`${x}-${y}`} className={ch === 'W' ? 'story-shine-px' : undefined} x={x} y={y} width="1" height="1" fill={SKY_COLORS[ch]} /> : null,
+      ),
+    )}
+    {moon && MOON_STARS.map((st) => <rect key={`${st.x}-${st.y}`} className="story-star" x={st.x} y={st.y} width="1" height="1" fill={SKY_COLORS.W} style={{ '--d': `${st.d}ms` }} />)}
   </svg>
 )
 
