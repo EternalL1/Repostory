@@ -22,27 +22,59 @@ body {
   animation: land-fade 160ms var(--ease-out-strong) both;
 }
 /* the private-repository panel unfolds: its height opens (grid rows 0fr → 1fr, the one way to animate to an unknown
-   height) while it fades in and settles down from just above. A transition, so a second click mid-way reverses it */
+   height) while it fades in and settles down from just above. A transition, so a second click mid-way reverses it.
+   A transition runs with the timing of the state it's heading to, so the closed rules time the close: quicker than
+   the open (280ms → 200ms), the content fading out first (120ms) so the fold never squashes it, and lifting the way
+   it came */
 .land-unfold {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
   transition:
-    grid-template-rows 280ms var(--ease-out-strong),
-    opacity 200ms var(--ease-out-strong);
+    grid-template-rows 200ms var(--ease-out-strong),
+    opacity 120ms var(--ease-out-strong);
 }
 .land-unfold[data-open] {
   grid-template-rows: 1fr;
   opacity: 1;
+  transition:
+    grid-template-rows 280ms var(--ease-out-strong),
+    opacity 200ms var(--ease-out-strong);
 }
 .land-unfold > div {
   min-height: 0;
   overflow: hidden;
   transform: translateY(-6px);
-  transition: transform 280ms var(--ease-out-strong);
+  transition: transform 200ms var(--ease-out-strong);
 }
 .land-unfold[data-open] > div {
   transform: none;
+  transition-duration: 280ms;
+}
+/* the git log command, wider than its box: it scrolls sideways without a scrollbar (thick on Windows), its cut edge
+   fading out. Where the browser can tie an animation to scrolling, the fade clears as the end comes into view */
+@property --land-fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 2rem;
+}
+.land-command {
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--land-fade)), transparent);
+}
+.land-command::-webkit-scrollbar {
+  display: none;
+}
+@keyframes land-fade-out {
+  /* both ends spelled out: an implicit start leaves a registered property empty in Chrome, and the mask with it */
+  from, 90% { --land-fade: 2rem; }
+  to { --land-fade: 0rem; }
+}
+@supports (animation-timeline: scroll()) {
+  .land-command {
+    animation: land-fade-out linear both;
+    animation-timeline: scroll(self inline);
+  }
 }
 /* the chevron after "Private repository?" turns over as it opens */
 .land-chevron {
@@ -146,12 +178,17 @@ body {
     animation: none;
   }
   /* reduced motion: the panel fades in and out, nothing moves */
-  .land-unfold {
+  .land-unfold,
+  .land-unfold[data-open] {
     transition: opacity 200ms var(--ease-out-strong);
   }
   .land-unfold > div {
     transition: none;
     transform: none;
+  }
+  /* tied to the viewer's own scrolling, not motion of its own: exempt from theme.css's near-zero durations */
+  .land-command {
+    animation-duration: auto !important;
   }
   .land-chevron {
     transition: none;
