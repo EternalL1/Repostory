@@ -21,7 +21,7 @@ Built with **Next.js 16 (App Router) + TypeScript + Tailwind CSS v4** on Vercel,
 
 | Tab | What it does |
 | --- | --- |
-| **Load** | One card with a **GitHub link / Git log file** switch: paste a public repository's link, or copy the `git log` command and drop the file it writes (pasting the log works too) for private repositories and file stats. Four fictional sample repositories to try. A live preview of the loaded graph sits beside it. |
+| **Load** | The landing, input first: one question, one box for a public repository's link, and three real Story slides from the demo fanned out beside it. No tabs until a repository is in, so the first history you explore is your own. A load opens its Story straight away. **Watch a demo** (or a tap on the cards) plays `acme-storefront`; **Private repository?** opens the `git log` command and a drop area for the file it writes (pasting the log works too). Pressing **Play its story** with nothing to load says what's missing. |
 | **Graph** | The commit graph with branch lanes: branch and tag rail, search, branch filter, longest path, and a commit inspector. `j` / `k` (or arrows) move the selection, `Esc` clears it. |
 | **Compare** | Two branch cards (each with how many commits only it has, who and when) and a swap button. **Side by side** puts the commits only in A and only in B in two columns on one timeline, grouped by day, over a "Split here" card with the merge-base and the merge / rebase commands. **Graph** shows the same comparison on the commit graph. On phones the two sides take turns. |
 | **Team** | Commits per person, a weekday × hour heatmap, days with commits and the longest streak, hotspot files and single owners, merge flow between branches. |
@@ -143,11 +143,12 @@ take about 1 s for small repositories, 3 s for mid-size ones, 7–15 s for the l
 ## Sample repositories
 
 All fictional, generated in the browser from a fixed seed (`src/lib/samples.ts`), so they look the same on every load.
-They go through the same parser as real `git log` output.
+They go through the same parser as real `git log` output. The landing offers only the demo; the others stay in
+`samples.ts`.
 
 | Sample | What it shows |
 | --- | --- |
-| `acme-storefront` (default) | ~470 commits, 8 people in 7 timezones, pull requests into `main`, release tags, a stale branch |
+| `acme-storefront` (the landing's demo) | ~470 commits, 8 people in 7 timezones, pull requests into `main`, release tags, a stale branch |
 | `legacy-billing` | git-flow: `develop`, release branches merged both ways, abandoned branches, an orphan `gh-pages` |
 | `sample-android-app` | 22 hand-written commits through a `staging` branch, about 4 weeks (the calendar page) |
 | `dotfiles` | one person, one straight line |
@@ -162,9 +163,9 @@ Mona Sans and Monaspace Neon (OFL), bundled through fontsource.
 
 ## Motion
 
-Motion is kept for moments that are rare or explain a change: the Load page's opening (the headline a word at a time,
-a commit line climbing under "grew", the graph preview growing in, once per visit), the Story tab's highlight, Compare's
-swap, and the Story player opening from its cover card. Tab switches and keyboard actions don't animate. With the OS
+Motion is kept for moments that are rare or explain a change: the landing's opening (the headline a word at a time,
+a commit line climbing under "repository", the demo's three slides dealt out of one stack, once per visit), the Story
+tab's highlight, Compare's swap, and the Story player opening from its cover card. Tab switches and keyboard actions don't animate. With the OS
 "reduce motion" setting on, movement becomes simple fades. Everyday controls (tabs, switches, presses) settle within
 300 ms; the curves are the strong ease-out and ease-in-out in `theme.css`.
 

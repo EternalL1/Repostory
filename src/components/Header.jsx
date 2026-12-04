@@ -264,6 +264,7 @@ function ThemeToggle() {
 
 export default function Header({ tab, onTab, model }) {
   const ref = useRef(null)
+  const landing = tab === 'load'
 
   // publish the header height so app-shell pages can fill exactly the rest of the window
   useLayoutEffect(() => {
@@ -282,8 +283,9 @@ export default function Header({ tab, onTab, model }) {
           <Logo />
           Repostory
         </div>
-        <Tabs tab={tab} onTab={onTab} model={model} />
-        {model && (
+        {/* the landing is just the question and the input: no tabs to wander off into, so the first thing you explore is your own repository */}
+        {model && !landing && <Tabs tab={tab} onTab={onTab} model={model} />}
+        {model && !landing && (
           <div className="ml-auto flex min-w-0 items-center gap-2 text-xs text-muted max-sm:order-last max-sm:ml-0 max-sm:basis-full">
             <span className="truncate font-mono text-subtle">{model.name}</span>
             <span aria-hidden="true">·</span>
