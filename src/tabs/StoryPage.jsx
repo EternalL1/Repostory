@@ -63,7 +63,7 @@ function toCover(cover, player) {
   return `translate(${dx}px, ${dy}px) scale(${a.width / b.width})`
 }
 
-function StoryPlayer({ stats, onClose, onShare = null, origin = null, shared = false, card = DEFAULT_CARD, onCard = () => {} }) {
+export function StoryPlayer({ stats, onClose, onShare = null, origin = null, shared = false, card = DEFAULT_CARD, onCard = () => {} }) {
   const slides = useMemo(() => slidesFor(stats), [stats])
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)

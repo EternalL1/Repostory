@@ -8,6 +8,8 @@ import { storyStats } from '../lib/story'
 import { parseRepoInput } from '../lib/github'
 import { Button, CopyButton, fieldClass } from '../components/ui'
 import { PixelClipboard, PixelTerminal } from '../components/pixel'
+import { StoryPlayer } from './StoryPage'
+import { DEFAULT_CARD } from '../lib/storyImage'
 
 // the opening rises in once per visit; coming back to the tab later shows it at rest
 let introPlayed = false
@@ -375,29 +377,28 @@ const FAN = [
  * same components the player uses, so it follows the theme and stays sharp. They deal out of one stack once per
  * visit, lean apart on hover, and a click plays the demo.
  */
-function CardFan({ intro, onWatchDemo }) {
-  const slides = useMemo(() => {
-    const stats = storyStats(buildModel(DEMO_SAMPLE.text(), DEMO_SAMPLE.name))
-    return { stats, byId: new Map(slidesFor(stats).map((x) => [x.id, x])) }
-  }, [])
+function CardFan({ intro, stats, cover, onPlay }) {
+  const slides = useMemo(() => new Map(slidesFor(stats).map((x) => [x.id, x])), [stats])
 
   return (
     <div className="flex justify-center">
       <button
         type="button"
-        onClick={onWatchDemo}
+        onClick={onPlay}
         aria-label={`Watch a demo: the Story of ${DEMO_SAMPLE.name}`}
         className="fan relative block aspect-[6/5] w-[440px] max-w-full cursor-pointer [container-type:inline-size]"
       >
         {/* on a dark page the night-sky slides would melt into it: a glow in the Story's colors sets them apart */}
         <span aria-hidden="true" className={`fan-glow pointer-events-none absolute -inset-[6%] ${intro ? 'land-rise' : ''}`} style={{ '--d': '700ms' }} />
         {FAN.map((f) => {
-          const slide = slides.byId.get(f.id)
+          const slide = slides.get(f.id)
           if (!slide) return null
           const { theme, backdrop, render: Render } = slide
           return (
             <span
               key={f.id}
+              // the middle card: the demo player grows out of it and shrinks back into it
+              ref={f.id === 'card' ? cover : undefined}
               aria-hidden="true"
               className={`fan-card absolute left-1/2 top-1/2 block w-[40cqw] overflow-hidden rounded-[2.4cqw] text-left ${intro ? 'fan-deal' : ''}`}
               style={{
@@ -415,7 +416,7 @@ function CardFan({ intro, onWatchDemo }) {
               }}
             >
               {backdrop && <Backdrop {...backdrop} />}
-              <Render s={slides.stats} theme={theme} />
+              <Render s={stats} theme={theme} />
             </span>
           )
         })}
@@ -431,6 +432,18 @@ function CardFan({ intro, onWatchDemo }) {
  */
 export default function LoadPage({ error, onLoad, onWatchDemo }) {
   const [privateRepo, setPrivateRepo] = useState(false)
+  // the demo plays right here, over the landing, and closing it comes back here: it's a look, not a load, so it
+  // never takes over the Story tab or replaces a repository the visitor loaded before
+  const demoStats = useMemo(() => storyStats(buildModel(DEMO_SAMPLE.text(), DEMO_SAMPLE.name)), [])
+  const [demo, setDemo] = useState(false)
+  const [demoCard, setDemoCard] = useState(DEFAULT_CARD)
+  const fanCard = useRef(null)
+  const demoFrom = useRef(null)
+  const playDemo = (from) => {
+    demoFrom.current = from
+    setDemo(true)
+    onWatchDemo()
+  }
   const toggle = useRef(null)
   const panel = useRef(null)
   // opening the private panel pans down to it, like a camera, as it rises into frame: far enough to show it whole,
@@ -476,7 +489,7 @@ export default function LoadPage({ error, onLoad, onWatchDemo }) {
           </div>
 
           <div {...rise(440)} className={`flex max-w-[36rem] flex-col gap-5 ${riseClass}`}>
-            <GitHubLoader onLoad={onLoad} onDemo={onWatchDemo} />
+            <GitHubLoader onLoad={onLoad} onDemo={() => playDemo(null)} />
           </div>
 
           <div {...rise(520)} className={`flex max-w-[36rem] flex-col ${riseClass}`}>
@@ -503,7 +516,8 @@ export default function LoadPage({ error, onLoad, onWatchDemo }) {
           </div>
         </div>
 
-        <CardFan intro={intro} onWatchDemo={onWatchDemo} />
+        <CardFan intro={intro} stats={demoStats} cover={fanCard} onPlay={() => playDemo(fanCard.current)} />
+        {demo && <StoryPlayer stats={demoStats} origin={demoFrom} card={demoCard} onCard={setDemoCard} onClose={() => setDemo(false)} />}
       </main>
     </div>
   )
