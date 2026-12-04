@@ -62,8 +62,9 @@ function nudge(el) {
   el.animate(NUDGE, { duration: 280, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
 }
 
-// well-known public repositories to try with one tap; each loads live from GitHub (cached by the CDN)
-const EXAMPLES = ['facebook/react', 'vuejs/core', 'vercel/next.js']
+// one well-known public repository to try with a tap, for someone without one in mind: just one, so it reads as a
+// fallback and not a menu (a Story of your own repository is the one worth sharing). Loads live from GitHub, cached
+const EXAMPLE = 'facebook/react'
 
 /**
  * The landing's one input: a public GitHub repository. The server turns it into the same log format as a paste.
@@ -156,22 +157,18 @@ function GitHubLoader({ onLoad, onBusy }) {
           <span role="alert" className="text-danger">{state.message}</span>
         ) : (
           <>
-            Try{' '}
-            {EXAMPLES.map((ex, i) => (
-              <span key={ex}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRepo(`github.com/${ex}`)
-                    load(ex, true)
-                  }}
-                  className="press cursor-pointer font-mono text-soft underline decoration-line-hover underline-offset-4 hover:text-fg hover:decoration-soft"
-                >
-                  {ex}
-                </button>
-                {i < EXAMPLES.length - 1 ? ', ' : ''}
-              </span>
-            ))}
+            No repository in mind?{' '}
+            <button
+              type="button"
+              onClick={() => {
+                setRepo(`github.com/${EXAMPLE}`)
+                load(EXAMPLE, true)
+              }}
+              className="press cursor-pointer text-soft underline decoration-line-hover underline-offset-4 hover:text-fg hover:decoration-soft"
+            >
+              Try a demo
+            </button>{' '}
+            with <span className="font-mono">{EXAMPLE}</span>.
           </>
         )}
       </p>
