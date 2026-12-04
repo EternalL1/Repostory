@@ -65,16 +65,15 @@ function nudge(el) {
 
 /**
  * The landing's one input: a public GitHub repository. The server turns it into the same log format as a paste.
- * `onBusy` gets the repository being read (or null), so the card fan can say so.
+ * `onDemo` plays the sample, for someone without a repository in mind.
  */
-function GitHubLoader({ onLoad, onBusy, onDemo }) {
+function GitHubLoader({ onLoad, onDemo }) {
   const [repo, setRepo] = useState('')
   const [state, setState] = useState({ status: 'idle' })
   const request = useRef(null)
   const field = useRef(null)
   const box = useRef(null)
   useEffect(() => () => request.current?.abort(), [])
-  useEffect(() => onBusy?.(state.status === 'loading' ? state.label : null), [state, onBusy])
 
   const load = async (value) => {
     const input = value.trim()
@@ -156,12 +155,12 @@ function GitHubLoader({ onLoad, onBusy, onDemo }) {
           <>
             {/* the one way in without a repository: the sample's Story (the cards beside play it too) */}
             No repository in mind?{' '}
-            <button
-              type="button"
-              onClick={onDemo}
-              className="press cursor-pointer text-soft underline decoration-line-hover underline-offset-4 hover:text-fg hover:decoration-soft"
-            >
+            <button type="button" onClick={onDemo} className="press group inline-flex cursor-pointer items-center gap-1 font-semibold text-fg">
               Try a demo
+              {/* leans toward where it goes on hover (hover: only fires with a real pointer) */}
+              <span aria-hidden="true" className="transition-transform duration-150 ease-out-strong group-hover:translate-x-[3px] motion-reduce:transition-none">
+                →
+              </span>
             </button>
           </>
         )}
@@ -330,14 +329,14 @@ const FAN = [
  * same components the player uses, so it follows the theme and stays sharp. They deal out of one stack once per
  * visit, lean apart on hover, and a click plays the demo.
  */
-function CardFan({ intro, busy, onWatchDemo }) {
+function CardFan({ intro, onWatchDemo }) {
   const slides = useMemo(() => {
     const stats = storyStats(buildModel(DEMO_SAMPLE.text(), DEMO_SAMPLE.name))
     return { stats, byId: new Map(slidesFor(stats).map((x) => [x.id, x])) }
   }, [])
 
   return (
-    <figure className="m-0 flex flex-col items-center gap-4">
+    <div className="flex justify-center">
       <button
         type="button"
         onClick={onWatchDemo}
@@ -375,10 +374,7 @@ function CardFan({ intro, busy, onWatchDemo }) {
           )
         })}
       </button>
-      <figcaption className="text-xs text-muted" aria-live="polite">
-        {busy ? `Reading ${busy}…` : 'A demo Story. Tap it to play.'}
-      </figcaption>
-    </figure>
+    </div>
   )
 }
 
@@ -389,7 +385,6 @@ function CardFan({ intro, busy, onWatchDemo }) {
  */
 export default function LoadPage({ model, error, onLoad, onWatchDemo, onContinue }) {
   const [privateRepo, setPrivateRepo] = useState(false)
-  const [busy, setBusy] = useState(null)
   const [intro] = useState(() => !introPlayed)
   useEffect(() => {
     introPlayed = true
@@ -421,7 +416,7 @@ export default function LoadPage({ model, error, onLoad, onWatchDemo, onContinue
           </div>
 
           <div {...rise(440)} className={`flex max-w-[36rem] flex-col gap-5 ${riseClass}`}>
-            <GitHubLoader onLoad={onLoad} onBusy={setBusy} onDemo={onWatchDemo} />
+            <GitHubLoader onLoad={onLoad} onDemo={onWatchDemo} />
           </div>
 
           <div {...rise(520)} className={`flex max-w-[36rem] flex-col gap-3 ${riseClass}`}>
@@ -446,7 +441,7 @@ export default function LoadPage({ model, error, onLoad, onWatchDemo, onContinue
           </div>
         </div>
 
-        <CardFan intro={intro} busy={busy} onWatchDemo={onWatchDemo} />
+        <CardFan intro={intro} onWatchDemo={onWatchDemo} />
       </main>
     </div>
   )
