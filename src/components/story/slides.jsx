@@ -15,15 +15,17 @@ const d = (ms) => ({ '--d': `${ms}ms` })
 
 export { StoryHold, StoryPaused } from './context'
 
+const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
 /** Counts up to `to` once, easing out; stops while the story is paused. Jumps straight there when motion is reduced. */
 function useCountUp(to, ms = 1200, delay = 250) {
-  const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   const paused = useContext(StoryPaused)
   const pausedRef = useRef(paused)
   pausedRef.current = paused
-  const [v, setV] = useState(reduce ? to : 0)
+  const [v, setV] = useState(0)
   useEffect(() => {
-    if (reduce) return
+    // reduced motion jumps at once; decided here, not during render, so the first render matches the server's
+    if (reducedMotion()) return setV(to)
     let raf = 0
     let elapsed = -delay // time counted only while playing
     let prev = performance.now()
@@ -36,7 +38,7 @@ function useCountUp(to, ms = 1200, delay = 250) {
     }
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
-  }, [to, ms, delay, reduce])
+  }, [to, ms, delay])
   return v
 }
 
@@ -342,7 +344,6 @@ const DARK_INK = '#050a14'
 const inkOn = (hex) => (luminance(hex) > 0.186 ? DARK_INK : '#ffffff')
 const lightSky = (hex) => inkOn(hex) === DARK_INK
 const hh = (h) => String(h).padStart(2, '0')
-const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 /** Plays the clock from midnight to `to` once (eased in and out), holding while the Story is paused. */
 function useTimeLapse(to, ms = 1700, delay = 600) {

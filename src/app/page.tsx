@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { SITE_DESCRIPTION, SITE_URL } from '../lib/site'
-import ClientApp from './ClientApp'
+import App from '../components/App'
 
 export const metadata: Metadata = { alternates: { canonical: '/' } }
 
@@ -19,7 +19,8 @@ export default function Home() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
-      <ClientApp />
+      {/* rendered on the server too, so the landing's heading and copy are in the HTML before any JavaScript runs */}
+      <App />
     </>
   )
 }

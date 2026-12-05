@@ -24,7 +24,7 @@ const sampleModel = (id) => {
 // a loaded history plus where it came from: { source: 'github', truncated } for a GitHub link, nothing for a paste
 const withMeta = (model, meta = {}) => Object.assign(model, { source: meta.source ?? 'log', truncated: !!meta.truncated })
 
-function initialModel() {
+function savedModel() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null')
     if (saved?.text) return withMeta(buildModel(saved.text, saved.name), saved)
@@ -38,13 +38,22 @@ function initialModel() {
 
 /** The whole Repostory app: tabs, the loaded repository, and every page. */
 export default function App() {
-  const [model, setModel] = useState(initialModel)
+  // the server renders the landing with nothing loaded; the saved repository comes back once the page is running.
+  // Every visit opens on the landing, so nothing on screen changes when it does
+  const [model, setModel] = useState(null)
   const [tab, setTab] = useState('load')
   const [selected, setSelected] = useState(null)
-  const [comparison, setComparison] = useState(() => (model ? defaultComparison(model) : {}))
+  const [comparison, setComparison] = useState({})
   const [error, setError] = useState('')
   // a fresh load opens the Story player straight away; switching tabs later doesn't replay it
   const [autoPlay, setAutoPlay] = useState(false)
+
+  useEffect(() => {
+    const saved = savedModel()
+    if (!saved) return
+    setModel(saved)
+    setComparison(defaultComparison(saved))
+  }, [])
 
   // each tab starts at its top, not wherever the previous tab was scrolled to
   useEffect(() => {
