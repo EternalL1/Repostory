@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Header from './Header'
+import Header, { TABS } from './Header'
 import { buildModel, defaultComparison } from '../lib/git'
 import { count } from '../lib/kpi'
 import { SAMPLES } from '../lib/samples'
@@ -36,6 +36,13 @@ function savedModel() {
   return null
 }
 
+// each tab has its own address, so Back and Forward step through the tabs and a reload stays on one; the landing is /
+const tabFromUrl = () => {
+  const t = new URLSearchParams(window.location.search).get('tab')
+  return TABS.some((x) => x.id === t) ? t : 'load'
+}
+const urlFor = (tab) => (tab === 'load' ? '/' : `/?tab=${tab}`)
+
 /** The whole Repostory app: tabs, the loaded repository, and every page. */
 export default function App() {
   // the server renders the landing with nothing loaded; the saved repository comes back once the page is running.
@@ -50,10 +57,27 @@ export default function App() {
 
   useEffect(() => {
     const saved = savedModel()
-    if (!saved) return
+    // a tab's address with nothing to show in it (storage cleared, or a log too big to save) falls back to the landing
+    if (!saved) {
+      if (tabFromUrl() !== 'load') history.replaceState(null, '', '/')
+      return
+    }
     setModel(saved)
     setComparison(defaultComparison(saved))
+    setTab(tabFromUrl())
   }, [])
+
+  useEffect(() => {
+    const onPop = () => setTab(model ? tabFromUrl() : 'load')
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [model])
+
+  const go = (next) => {
+    if (next === tab) return
+    history.pushState(null, '', urlFor(next))
+    setTab(next)
+  }
 
   // each tab starts at its top, not wherever the previous tab was scrolled to
   useEffect(() => {
@@ -66,7 +90,7 @@ export default function App() {
     setSelected(null)
     setComparison(defaultComparison(next))
     setError('')
-    setTab('story')
+    go('story')
     setAutoPlay(true)
   }
 
@@ -89,12 +113,12 @@ export default function App() {
 
   const setCompareSide = (side, hash) => {
     setComparison((c) => ({ ...c, [side]: hash }))
-    setTab('compare')
+    go('compare')
   }
 
   return (
     <div className="min-h-screen bg-ink font-sans text-sm leading-normal text-fg">
-      <Header tab={tab} onTab={setTab} model={model} />
+      <Header tab={tab} onTab={go} model={model} />
       {tab === 'load' && (
         <LoadPage error={error} onLoad={loadText} onWatchDemo={() => count('load_sample') /* it plays over the landing itself */} />
       )}
