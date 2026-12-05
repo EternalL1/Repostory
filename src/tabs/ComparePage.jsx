@@ -1,7 +1,7 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import CommitGraph from '../components/CommitGraph'
-import { Dot, fieldClass, Segmented } from '../components/ui'
-import { compareCommits, compareTimeline, formatDate, labelFor, refOptions, shortHash, sideSummary } from '../lib/git'
+import { Dot, fieldClass, Highlight, Segmented } from '../components/ui'
+import { commitMatches, compareCommits, compareTimeline, formatDate, labelFor, refOptions, shortHash, sideSummary } from '../lib/git'
 import { COL } from '../lib/theme'
 
 const plural = (n, word) => `${n.toLocaleString('en-US')} ${word}${n === 1 ? '' : 's'}`
@@ -14,6 +14,8 @@ const VIEWS = [
 const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)' // --ease-in-out-strong
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const clip = (name, n = 18) => (name.length > n ? `${name.slice(0, n - 1)}…` : name)
+// the find bar's height: the sticky parts under it sit this much lower than the app header
+const BELOW_FIND = 'top-[calc(var(--header-h,53px)+3rem)]'
 
 function range(first, last) {
   if (!first) return ''
@@ -62,14 +64,87 @@ function SideCard({ id, label, color, value, options, onChange, summary, name })
   )
 }
 
-/** A commit in its side's column: hash in the side's color, subject, then who and at what time (their own clock). */
-function Row({ commit, color }) {
+/**
+ * A commit in its side's column: hash in the side's color, subject, then who and at what time (their own clock).
+ * While a search is on, its matches are marked and the rows without one fade.
+ */
+function Row({ commit, color, find, current }) {
+  const q = find.trim().toLowerCase()
+  const faded = q && !commitMatches(commit, q)
   return (
-    <div className="flex min-w-0 items-baseline gap-2.5 rounded-md px-2 py-1.5 transition-colors duration-150 hover:bg-fg/[0.04]">
-      <span className="flex-none font-mono text-xs" style={{ color }}>{shortHash(commit.hash)}</span>
-      <span className="min-w-0 flex-1 truncate text-sm" title={commit.subject}>{commit.subject}</span>
-      <span className="flex-none truncate text-xs text-muted max-xl:hidden" style={{ maxWidth: '9rem' }}>{commit.author}</span>
+    <div
+      className={`flex min-w-0 items-baseline gap-2.5 rounded-md px-2 py-1.5 transition-[background-color,opacity] duration-150 hover:bg-fg/[0.04] ${faded ? 'opacity-35' : ''} ${
+        current ? 'bg-find/10 ring-1 ring-find-current/60' : ''
+      }`}
+    >
+      <span className="flex-none font-mono text-xs" style={{ color }}>
+        <Highlight text={shortHash(commit.hash)} query={q} prefix current={current} />
+      </span>
+      <span className="min-w-0 flex-1 truncate text-sm" title={commit.subject}>
+        <Highlight text={commit.subject} query={q} current={current} />
+      </span>
+      <span className="flex-none truncate text-xs text-muted max-xl:hidden" style={{ maxWidth: '9rem' }}>
+        <Highlight text={commit.author} query={q} current={current} />
+      </span>
       <span className="flex-none font-mono text-xs tabular-nums text-muted">{commit.date?.slice(11, 16)}</span>
+    </div>
+  )
+}
+
+/**
+ * Finds text in the comparison: every match is marked, Enter (or the arrows) steps to the next, Shift+Enter back,
+ * Escape clears. Sticks under the app header while the results scroll.
+ */
+function FindBar({ value, onChange, count, at, onStep, note }) {
+  const status = !value.trim() ? '' : count ? `${at + 1} of ${count.toLocaleString('en-US')}` : 'No matches'
+  const step = (by) => count && onStep(by)
+  const arrow = 'press grid size-8 flex-none cursor-pointer place-items-center rounded-lg text-muted hover:bg-panel-2 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40'
+  return (
+    <div className="sticky top-[var(--header-h,53px)] z-[3] flex h-12 items-center gap-2 bg-ink px-4 sm:px-8">
+      <div className="relative min-w-0 max-w-[340px] flex-1">
+        <label htmlFor="compareFind" className="sr-only">Find in the comparison</label>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" />
+        </svg>
+        <input
+          id="compareFind"
+          type="search"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              step(e.shiftKey ? -1 : 1)
+            } else if (e.key === 'Escape') {
+              if (value) onChange('')
+              else e.currentTarget.blur()
+            }
+          }}
+          placeholder="Find a commit, message or author"
+          autoComplete="off"
+          spellCheck={false}
+          className={`${fieldClass} w-full bg-panel pl-8 ${value.trim() && !count ? 'border-danger' : ''}`}
+        />
+      </div>
+      <span aria-live="polite" className={`whitespace-nowrap text-xs tabular-nums ${count || !value.trim() ? 'text-muted' : 'text-danger'}`}>
+        {status}
+      </span>
+      {value.trim() && (
+        <>
+          <button type="button" onClick={() => step(-1)} disabled={!count} aria-label="Previous match" title="Previous match (Shift+Enter)" className={arrow}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 15l6-6 6 6" />
+            </svg>
+          </button>
+          <button type="button" onClick={() => step(1)} disabled={!count} aria-label="Next match" title="Next match (Enter)" className={`${arrow} -ml-1`}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+        </>
+      )}
+      {note && value.trim() && <span className="truncate text-xs text-muted max-md:hidden">{note}</span>}
     </div>
   )
 }
@@ -174,6 +249,42 @@ export default function ComparePage({ model, comparison: pick, onChange }) {
     window.scrollTo({ top: window.scrollY < cover - 2 ? cover : 0, behavior: reducedMotion() ? 'auto' : 'smooth' })
   }
 
+  // find: the matches in the order they're shown (the timeline lists the newest; the graph holds every commit), and
+  // which one is being looked at. Typing jumps to the first; stepping wraps around
+  const [find, setFind] = useState('')
+  const [at, setAt] = useState(0)
+  const [jump, setJump] = useState(null)
+  const q = find.trim().toLowerCase()
+  const matches = useMemo(() => {
+    if (!q) return []
+    if (view === 'graph') return model.order.filter((c) => commitMatches(c, q)).map((c) => ({ hash: c.hash }))
+    return timeline.days.flatMap((d) => d.rows).filter((r) => commitMatches(r.commit, q)).map((r) => ({ hash: r.commit.hash, side: r.side }))
+  }, [q, view, model, timeline])
+  const current = matches.length ? matches[Math.min(at, matches.length - 1)] : null
+  const goTo = (i) => {
+    const m = matches[i]
+    if (!m) return
+    setAt(i)
+    // on a phone only one column shows: switch to the match's
+    if (m.side) setMobileSide(m.side)
+    setJump({ hash: m.hash, n: (jump?.n ?? 0) + 1 })
+  }
+  useEffect(() => {
+    setAt(0)
+    const first = matches[0]
+    if (!first) return setJump(null)
+    if (first.side) setMobileSide(first.side)
+    setJump((j) => ({ hash: first.hash, n: (j?.n ?? 0) + 1 }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [matches])
+  // the side-by-side rows glide the match to the middle; the graph does its own (focus)
+  useEffect(() => {
+    if (!jump || view === 'graph') return
+    document.querySelector(`[data-hash="${jump.hash}"]`)?.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' })
+  }, [jump, view])
+  // the graph opens on the merge-base, and follows the match being looked at; the same object until either changes
+  const graphFocus = useMemo(() => (jump ? { hash: jump.hash, n: jump.n } : base ? { hash: base.hash } : null), [jump, base])
+
   const same = result.relation === 'same'
   const sides = [
     { side: 'a', name: nameA, color: COL.a, count: sumA.count },
@@ -215,10 +326,18 @@ export default function ComparePage({ model, comparison: pick, onChange }) {
         >
           <span aria-hidden="true" className="h-1 w-9 rounded-full bg-line-strong transition-colors duration-150 group-hover:bg-line-hover" />
         </button>
+        <FindBar
+          value={find}
+          onChange={setFind}
+          count={matches.length}
+          at={Math.min(at, Math.max(0, matches.length - 1))}
+          onStep={(by) => goTo((Math.min(at, matches.length - 1) + by + matches.length) % matches.length)}
+          note={view === 'side' && timeline.hidden > 0 ? `in the newest ${LIST_LIMIT}; the Graph view finds in all` : ''}
+        />
 
         {view === 'graph' ? (
           <section key="graph" aria-label="Commit graph with comparison" className="land-swap flex min-w-0 flex-col bg-panel">
-            <div className="sticky top-[var(--header-h,53px)] z-[2] flex flex-wrap items-center gap-x-4 gap-y-1 border-y border-line bg-panel px-4 py-2 text-xs text-muted">
+            <div className={`sticky ${BELOW_FIND} z-[2] flex flex-wrap items-center gap-x-4 gap-y-1 border-y border-line bg-panel px-4 py-2 text-xs text-muted`}>
               <span className="flex items-center gap-1.5"><Dot color={COL.a} />only in A</span>
               <span className="flex items-center gap-1.5"><Dot color={COL.b} />only in B</span>
               <span className="flex items-center gap-1.5"><Dot color={COL.shared} />shared</span>
@@ -229,7 +348,7 @@ export default function ComparePage({ model, comparison: pick, onChange }) {
             </div>
             {/* scrolls with the page, so the sheet always rises first; clipped sideways on wide screens so it stays windowed */}
             <div className="overflow-x-auto lg:overflow-x-clip">
-              <CommitGraph model={model} mode="compare" comparison={result} focus={base ? { hash: base.hash } : null} />
+              <CommitGraph model={model} mode="compare" comparison={result} focus={graphFocus} find={find} findCurrent={current?.hash} />
             </div>
           </section>
         ) : (
@@ -241,7 +360,7 @@ export default function ComparePage({ model, comparison: pick, onChange }) {
             ) : (
               <>
                 {/* phones show one column at a time. The page scrolls, so sticky parts sit under the app header */}
-                <div className="sticky top-[var(--header-h,53px)] z-[2] bg-ink pt-4 pb-2 sm:hidden">
+                <div className={`sticky ${BELOW_FIND} z-[2] bg-ink pt-1 pb-2 sm:hidden`}>
                   <Segmented
                     options={sides.map((x) => ({ id: x.side, label: `${clip(x.name, 14)} · ${x.count.toLocaleString('en-US')}` }))}
                     value={mobileSide}
@@ -254,7 +373,7 @@ export default function ComparePage({ model, comparison: pick, onChange }) {
                 <div ref={columns} className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
                   {/* column heads, sticky while the timeline scrolls */}
                   {sides.map((x) => (
-                    <div key={x.side} data-side={x.side} className="sticky top-[var(--header-h,53px)] z-[1] items-center gap-2 border-b border-line bg-ink pt-4 pb-2 text-sm font-semibold max-sm:hidden sm:flex">
+                    <div key={x.side} data-side={x.side} className={`sticky ${BELOW_FIND} z-[1] items-center gap-2 border-b border-line bg-ink pt-1 pb-2 text-sm font-semibold max-sm:hidden sm:flex`}>
                       <Dot color={x.color} />
                       <span className="min-w-0 truncate">Only in <span className="font-mono">{x.name}</span></span>
                       <span className="ml-auto text-xs font-normal tabular-nums text-muted">{x.count.toLocaleString('en-US')}</span>
@@ -278,9 +397,10 @@ export default function ComparePage({ model, comparison: pick, onChange }) {
                         <div
                           key={commit.hash}
                           data-side={side}
+                          data-hash={commit.hash}
                           className={`min-w-0 ${side === 'a' ? 'sm:col-start-1' : 'sm:col-start-2'} ${mobileSide === side ? '' : 'max-sm:hidden'}`}
                         >
-                          <Row commit={commit} color={side === 'a' ? COL.a : COL.b} />
+                          <Row commit={commit} color={side === 'a' ? COL.a : COL.b} find={find} current={current?.hash === commit.hash} />
                         </div>
                       ))}
                     </div>

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { formatDate, shortHash } from '../lib/git'
+import { commitMatches, formatDate, shortHash } from '../lib/git'
 import { COL, laneColor } from '../lib/theme'
-import { Badge, RefChip } from './ui'
+import { Badge, Highlight, RefChip } from './ui'
 
 const ROW = 36 // px, matches h-9
 const LANE = 18
@@ -77,7 +77,11 @@ function useVisibleRows(rootRef, count) {
  * focus:      { hash, instant? } — scrolls that row into view whenever the object changes
  * compact:    number of rows to show, with hash + refs + message only (previews)
  */
-export default function CommitGraph({ model, selected, onSelect, mode = 'normal', comparison = null, highlight = null, focus = null, compact = 0 }) {
+/**
+ * `find` marks a search's matches in each row's text (`findCurrent`: the hash of the match being looked at); in the
+ * compare mode, where colors already mean a side, commits that don't match fade.
+ */
+export default function CommitGraph({ model, selected, onSelect, mode = 'normal', comparison = null, highlight = null, focus = null, compact = 0, find = '', findCurrent = null }) {
   const rootRef = useRef(null)
   const { commits } = model
   const order = compact ? model.order.slice(0, compact) : model.order
@@ -107,17 +111,22 @@ export default function CommitGraph({ model, selected, onSelect, mode = 'normal'
   }, [focus, commits, order.length])
 
   // status is worked out per commit on demand and remembered until the inputs change
+  const q = find.trim().toLowerCase()
   const statusOf = useMemo(() => {
     const cache = new Map()
+    const side = (c) => {
+      if (comparison.mergeBases.includes(c.hash)) return { color: COL.mergeBase, dim: false, kind: 'base' }
+      const inA = comparison.aSet.has(c.hash)
+      const inB = comparison.bSet.has(c.hash)
+      if (inA && inB) return { color: COL.shared, dim: false, kind: 'shared' }
+      if (inA) return { color: COL.a, dim: false, kind: 'a' }
+      if (inB) return { color: COL.b, dim: false, kind: 'b' }
+      return { color: COL.faded, dim: true, kind: 'none' }
+    }
     const compute = (c) => {
       if (mode === 'compare' && comparison) {
-        if (comparison.mergeBases.includes(c.hash)) return { color: COL.mergeBase, dim: false, kind: 'base' }
-        const inA = comparison.aSet.has(c.hash)
-        const inB = comparison.bSet.has(c.hash)
-        if (inA && inB) return { color: COL.shared, dim: false, kind: 'shared' }
-        if (inA) return { color: COL.a, dim: false, kind: 'a' }
-        if (inB) return { color: COL.b, dim: false, kind: 'b' }
-        return { color: COL.faded, dim: true, kind: 'none' }
+        const s = side(c)
+        return q && !commitMatches(c, q) ? { ...s, dim: true } : s
       }
       if (mode === 'longest') {
         return model.longest.set.has(c.hash) ? { color: COL.path, dim: false } : { color: COL.faded, dim: true }
@@ -130,7 +139,7 @@ export default function CommitGraph({ model, selected, onSelect, mode = 'normal'
       if (!s) cache.set(c.hash, (s = compute(c)))
       return s
     }
-  }, [model, mode, comparison, highlight])
+  }, [model, mode, comparison, highlight, q])
 
   const width = graphWidth(model)
   const height = order.length * ROW
@@ -240,18 +249,20 @@ export default function CommitGraph({ model, selected, onSelect, mode = 'normal'
           >
             <span className={`flex min-w-0 flex-1 items-center gap-3 ${s.dim ? 'opacity-35' : ''}`}>
               <span className="w-[60px] flex-none font-mono text-xs" style={{ color: hashColor(s) }}>
-                {shortHash(c.hash)}
+                <Highlight text={shortHash(c.hash)} query={q} prefix current={findCurrent === c.hash} />
               </span>
               {mode === 'compare' && s.kind === 'base' && <Badge color={COL.mergeBase} solid>merge-base</Badge>}
               {c.refs.map((r) => (
                 <RefChip key={r.type + r.name} refInfo={r} lane={c.lane} />
               ))}
               <span className={`min-w-0 flex-1 truncate text-sm ${mode === 'compare' && s.kind === 'shared' ? 'text-soft' : 'text-fg'}`}>
-                {c.subject}
+                <Highlight text={c.subject} query={q} current={findCurrent === c.hash} />
               </span>
               {!compact && (
                 <>
-                  <span className="w-[104px] flex-none truncate text-xs text-muted max-md:hidden">{c.author}</span>
+                  <span className="w-[104px] flex-none truncate text-xs text-muted max-md:hidden">
+                    <Highlight text={c.author} query={q} current={findCurrent === c.hash} />
+                  </span>
                   <span className="w-[48px] flex-none text-right text-xs text-muted">{formatDate(c.date)}</span>
                 </>
               )}
