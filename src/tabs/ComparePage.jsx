@@ -68,14 +68,19 @@ function SideCard({ id, label, color, value, options, onChange, summary, name })
  * A commit in its side's column: hash in the side's color, subject, then who and at what time (their own clock).
  * While a search is on, its matches are marked and the rows without one fade.
  */
-function Row({ commit, color, find, current }) {
+function Row({ commit, color, find, current, selected, onSelect }) {
   const q = find.trim().toLowerCase()
   const faded = q && !commitMatches(commit, q)
   return (
-    <div
-      className={`flex min-w-0 items-baseline gap-2.5 rounded-md px-2 py-1.5 transition-[background-color,opacity] duration-150 hover:bg-fg/[0.04] ${faded ? 'opacity-35' : ''} ${
-        current ? 'bg-find/10 ring-1 ring-find-current/60' : ''
-      }`}
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={selected}
+      // selected: a tint and a bar in the side's color, like the Graph tab's rows
+      style={selected ? { boxShadow: `inset 3px 0 0 ${color}` } : undefined}
+      className={`flex w-full min-w-0 cursor-pointer items-baseline gap-2.5 rounded-md px-2 py-1.5 text-left transition-[background-color,opacity] duration-150 ${
+        selected ? 'bg-accent/[0.16]' : current ? 'bg-find/10' : 'hover:bg-fg/[0.04]'
+      } ${faded ? 'opacity-35' : ''} ${current ? 'ring-1 ring-find-current/60' : ''}`}
     >
       <span className="flex-none font-mono text-xs" style={{ color }}>
         <Highlight text={shortHash(commit.hash)} query={q} prefix current={current} />
@@ -87,7 +92,7 @@ function Row({ commit, color, find, current }) {
         <Highlight text={commit.author} query={q} current={current} />
       </span>
       <span className="flex-none font-mono text-xs tabular-nums text-muted">{commit.date?.slice(11, 16)}</span>
-    </div>
+    </button>
   )
 }
 
@@ -155,7 +160,7 @@ function SplitCard({ base, nameA, nameB, nB, relation }) {
     return (
       <div className="rounded-xl border border-dashed border-line-strong p-4 text-sm text-soft">
         <p className="m-0 font-semibold text-fg">No shared history</p>
-        <p className="m-0 mt-1 text-xs">These commits have no common ancestor, so Git cannot find a merge-base.</p>
+        <p className="m-0 mt-1 text-xs">These commits have no common ancestor, so there is no point where they split.</p>
       </div>
     )
   }
@@ -251,6 +256,18 @@ export default function ComparePage({ model, comparison: pick, onChange }) {
 
   // find: the matches in the order they're shown (the timeline lists the newest; the graph holds every commit), and
   // which one is being looked at. Typing jumps to the first; stepping wraps around
+  // the commit picked in either view, kept when switching between them; a second click or Escape lets it go
+  const [selected, setSelected] = useState(null)
+  const toggle = (hash) => setSelected((h) => (h === hash ? null : hash))
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'Escape' || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return
+      setSelected(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   const [find, setFind] = useState('')
   const [at, setAt] = useState(0)
   const [jump, setJump] = useState(null)
@@ -282,8 +299,14 @@ export default function ComparePage({ model, comparison: pick, onChange }) {
     if (!jump || view === 'graph') return
     document.querySelector(`[data-hash="${jump.hash}"]`)?.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' })
   }, [jump, view])
-  // the graph opens on the merge-base, and follows the match being looked at; the same object until either changes
-  const graphFocus = useMemo(() => (jump ? { hash: jump.hash, n: jump.n } : base ? { hash: base.hash } : null), [jump, base])
+  // the graph follows the match being looked at, else opens on the selected commit, else on the split point. The same
+  // object until one of those changes; selecting in the graph itself doesn't move it
+  const [opened, setOpened] = useState(null)
+  useEffect(() => setOpened(selected), [view]) // eslint-disable-line react-hooks/exhaustive-deps
+  const graphFocus = useMemo(
+    () => (jump ? { hash: jump.hash, n: jump.n } : opened ? { hash: opened } : base ? { hash: base.hash } : null),
+    [jump, opened, base],
+  )
 
   const same = result.relation === 'same'
   const sides = [
@@ -342,13 +365,23 @@ export default function ComparePage({ model, comparison: pick, onChange }) {
               <span className="flex items-center gap-1.5"><Dot color={COL.b} />only in B</span>
               <span className="flex items-center gap-1.5"><Dot color={COL.shared} />shared</span>
               <span className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full border-[1.5px] border-dashed border-merge-base" />merge-base
+                <span className="size-2 rounded-full border-[1.5px] border-dashed border-merge-base" />
+                <span title="Where the two branches split (Git calls it the merge-base)">split point</span>
               </span>
               <span>faded: reachable from neither</span>
             </div>
             {/* scrolls with the page, so the sheet always rises first; clipped sideways on wide screens so it stays windowed */}
             <div className="overflow-x-auto lg:overflow-x-clip">
-              <CommitGraph model={model} mode="compare" comparison={result} focus={graphFocus} find={find} findCurrent={current?.hash} />
+              <CommitGraph
+                model={model}
+                mode="compare"
+                comparison={result}
+                selected={selected}
+                onSelect={toggle}
+                focus={graphFocus}
+                find={find}
+                findCurrent={current?.hash}
+              />
             </div>
           </section>
         ) : (
@@ -400,7 +433,14 @@ export default function ComparePage({ model, comparison: pick, onChange }) {
                           data-hash={commit.hash}
                           className={`min-w-0 ${side === 'a' ? 'sm:col-start-1' : 'sm:col-start-2'} ${mobileSide === side ? '' : 'max-sm:hidden'}`}
                         >
-                          <Row commit={commit} color={side === 'a' ? COL.a : COL.b} find={find} current={current?.hash === commit.hash} />
+                          <Row
+                            commit={commit}
+                            color={side === 'a' ? COL.a : COL.b}
+                            find={find}
+                            current={current?.hash === commit.hash}
+                            selected={selected === commit.hash}
+                            onSelect={() => toggle(commit.hash)}
+                          />
                         </div>
                       ))}
                     </div>

@@ -98,10 +98,11 @@ export function Segmented({ options, value, onChange, label, className = '' }) {
   )
 }
 
-/** Small label in any CSS color: outlined, or filled when `solid`. Used sparingly (HEAD, merge-base). */
-export function Badge({ color, solid = false, className = '', children }) {
+/** Small label in any CSS color: outlined, or filled when `solid`. Used sparingly (HEAD, the split point). */
+export function Badge({ color, solid = false, className = '', title, children }) {
   return (
     <span
+      title={title}
       className={`inline-flex flex-none items-center gap-1 rounded-[5px] px-1.5 font-mono text-xs font-medium leading-[18px] ${className}`}
       style={solid ? { background: color, color: 'var(--color-ink)' } : { color, boxShadow: `inset 0 0 0 1px ${tint(color, 40)}` }}
     >
