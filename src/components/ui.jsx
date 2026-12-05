@@ -4,6 +4,31 @@ import { COL, laneColor, tint } from '../lib/theme'
 // Type scale (after GitHub Primer): 12 meta/data · 14 body · 16 titles · 24 statements, normal letter-spacing.
 // Color is for data; chrome stays neutral.
 
+/**
+ * `text` with every match of a search marked in the find color (any case); `current` marks them as the match being
+ * looked at. `prefix` marks only a match at the start, for hashes, which match from their first character.
+ */
+export function Highlight({ text, query, current = false, prefix = false }) {
+  const q = query?.trim().toLowerCase()
+  if (!q || !text) return text
+  const lower = text.toLowerCase()
+  const parts = []
+  let from = 0
+  for (let at = lower.indexOf(q); at !== -1 && !(prefix && at > 0); at = lower.indexOf(q, from)) {
+    if (at > from) parts.push(text.slice(from, at))
+    parts.push(
+      <mark key={at} className={`rounded-[3px] text-find-on ${current ? 'bg-find-current' : 'bg-find'}`}>
+        {text.slice(at, at + q.length)}
+      </mark>,
+    )
+    from = at + q.length
+    if (prefix) break
+  }
+  if (!parts.length) return text
+  parts.push(text.slice(from))
+  return parts
+}
+
 export function Dot({ color, className = '' }) {
   return <span aria-hidden="true" className={`inline-block size-2 flex-none rounded-full ${className}`} style={{ background: color }} />
 }

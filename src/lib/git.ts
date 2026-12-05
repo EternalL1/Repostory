@@ -91,6 +91,10 @@ export interface Comparison {
 
 export const shortHash = (hash: string) => hash.slice(0, 7)
 
+/** Whether a commit matches a search: the start of its hash, or text in its subject or author. `q` is lower case. */
+export const commitMatches = (c: Commit, q: string) =>
+  c.hash.startsWith(q) || c.subject.toLowerCase().includes(q) || c.author.toLowerCase().includes(q)
+
 /** Formats an ISO date using the author's own local date/time (no timezone conversion). */
 export function formatDate(iso: string | undefined, { year = false, time = false } = {}): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(iso || '')

@@ -28,6 +28,10 @@
   --color-story-b: #ff7eb6;
   --color-story-c: #b58cff;
   --color-story-on: #1a1020;
+  /* search matches: a filled mark (like a browser's find), the one being looked at in orange */
+  --color-find: #ffd84d;
+  --color-find-current: #ff9a3c;
+  --color-find-on: #1a1400;
 
   /* graph lanes / author colors */
   --color-lane-0: #5e9eff;
@@ -121,6 +125,9 @@
     --color-story-b: #bf3989;
     --color-story-c: #6f42c1;
     --color-story-on: #ffffff;
+    --color-find: #ffe36e;
+    --color-find-current: #ffaa55;
+    --color-find-on: #1f2328;
     --color-lane-0: #0969da;
     --color-lane-1: #1a7f37;
     --color-lane-2: #bf3989;
@@ -158,6 +165,9 @@
       --color-story-b: #bf3989;
       --color-story-c: #6f42c1;
       --color-story-on: #ffffff;
+      --color-find: #ffe36e;
+      --color-find-current: #ffaa55;
+      --color-find-on: #1f2328;
       --color-lane-0: #0969da;
       --color-lane-1: #1a7f37;
       --color-lane-2: #bf3989;

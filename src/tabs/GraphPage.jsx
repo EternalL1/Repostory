@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import CommitGraph, { graphWidth } from '../components/CommitGraph'
 import PanelEdge, { PanelToggle, usePanel } from '../components/PanelEdge'
 import { Button, CopyButton, Dot, HoverCard, Kbd, fieldClass } from '../components/ui'
-import { ancestors, formatDate, shortHash } from '../lib/git'
+import { ancestors, commitMatches, formatDate, shortHash } from '../lib/git'
 import { PixelPointer } from '../components/pixel'
 import { COL, laneColor } from '../lib/theme'
 
@@ -151,11 +151,7 @@ export default function GraphPage({ model, selected, onSelect, onSetCompare }) {
     }
     const q = query.trim().toLowerCase()
     if (q) {
-      const matches = new Set(
-        model.order
-          .filter((c) => c.hash.startsWith(q) || c.subject.toLowerCase().includes(q) || c.author.toLowerCase().includes(q))
-          .map((c) => c.hash),
-      )
+      const matches = new Set(model.order.filter((c) => commitMatches(c, q)).map((c) => c.hash))
       set = set ? new Set([...set].filter((h) => matches.has(h))) : matches
     }
     return set
@@ -360,6 +356,7 @@ export default function GraphPage({ model, selected, onSelect, onSetCompare }) {
             mode={showLongest ? 'longest' : 'normal'}
             highlight={highlight}
             focus={focus}
+            find={query}
           />
         </div>
       </section>
