@@ -241,17 +241,23 @@ export default function CommitGraph({ model, selected, onSelect, mode = 'normal'
               top: c.row * ROW,
               left: 0,
               paddingLeft: width,
-              boxShadow: isSelected ? `inset 2px 0 0 ${s.color}` : undefined,
+              // the bar takes the commit's color; a faded one would barely show, so those get the accent
+              boxShadow: isSelected ? `inset 3px 0 0 ${s.color === COL.faded ? 'var(--color-accent)' : s.color}` : undefined,
             }}
             className={`flex h-9 w-full cursor-pointer items-center gap-3 pr-4 text-left transition-[background-color] duration-150 focus-visible:-outline-offset-2 ${
-              isSelected ? 'bg-accent/[0.09]' : 'hover:bg-fg/[0.045]'
+              isSelected ? 'bg-accent/[0.16]' : 'hover:bg-fg/[0.045]'
             }`}
           >
             <span className={`flex min-w-0 flex-1 items-center gap-3 ${s.dim ? 'opacity-35' : ''}`}>
               <span className="w-[60px] flex-none font-mono text-xs" style={{ color: hashColor(s) }}>
                 <Highlight text={shortHash(c.hash)} query={q} prefix current={findCurrent === c.hash} />
               </span>
-              {mode === 'compare' && s.kind === 'base' && <Badge color={COL.mergeBase} solid>merge-base</Badge>}
+              {/* Git's merge-base: "merge" reads as if they were merged, so it's named for what it is */}
+              {mode === 'compare' && s.kind === 'base' && (
+                <Badge color={COL.mergeBase} solid title="Where the two branches split (Git calls it the merge-base)">
+                  split point
+                </Badge>
+              )}
               {c.refs.map((r) => (
                 <RefChip key={r.type + r.name} refInfo={r} lane={c.lane} />
               ))}
