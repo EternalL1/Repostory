@@ -217,9 +217,13 @@ function readTheme() {
 
 /** Cycles System → Light → Dark. "System" follows the OS; a pick is remembered on this device. */
 function ThemeToggle() {
-  const [theme, setTheme] = useState(readTheme)
+  // the server can't see the saved choice: it renders System, and the choice is read once the page is running
+  // (the layout's script has already applied it, so only this button catches up)
+  const [theme, setTheme] = useState(null)
+  useEffect(() => setTheme(readTheme()), [])
 
   useEffect(() => {
+    if (!theme) return
     const root = document.documentElement
     if (theme === 'system') delete root.dataset.theme
     else root.dataset.theme = theme
@@ -231,14 +235,15 @@ function ThemeToggle() {
     }
   }, [theme])
 
-  const next = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]
+  const shown = theme ?? 'system'
+  const next = THEMES[(THEMES.indexOf(shown) + 1) % THEMES.length]
   const layer = 'col-start-1 row-start-1 transition-[opacity,filter,transform] duration-200 ease-out-strong'
   return (
     <button
       type="button"
       onClick={() => setTheme(next)}
-      aria-label={`Theme: ${THEME_LABEL[theme]}. Switch to ${THEME_LABEL[next]}`}
-      title={`Theme: ${THEME_LABEL[theme]}`}
+      aria-label={`Theme: ${THEME_LABEL[shown]}. Switch to ${THEME_LABEL[next]}`}
+      title={`Theme: ${THEME_LABEL[shown]}`}
       className="press grid size-8 flex-none cursor-pointer place-items-center rounded-lg text-muted hover:bg-panel-2 hover:text-fg"
     >
       {THEMES.map((t) => (
@@ -253,7 +258,7 @@ function ThemeToggle() {
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"
-          className={`${layer} ${t === theme ? '' : 'scale-75 opacity-0 blur-[2px]'}`}
+          className={`${layer} ${t === shown ? '' : 'scale-75 opacity-0 blur-[2px]'}`}
         >
           {ThemeIcons[t]}
         </svg>
