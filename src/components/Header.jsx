@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { PixelLogo, PixelSparkle } from './pixel'
 
+// the landing isn't a tab: the logo goes back to it
 export const TABS = [
-  { id: 'load', label: 'Load' },
   { id: 'graph', label: 'Graph' },
   { id: 'compare', label: 'Compare' },
   { id: 'team', label: 'Team' },
@@ -284,10 +284,28 @@ export default function Header({ tab, onTab, model }) {
   return (
     <header ref={ref} className="material sticky top-0 z-30 border-b border-line">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-2.5 sm:px-8">
-        <div className="flex items-center gap-2 text-base font-semibold">
-          <Logo />
-          Repostory
-        </div>
+        {landing ? (
+          <div className="flex items-center gap-2 text-base font-semibold">
+            <Logo />
+            Repostory
+          </div>
+        ) : (
+          // back to the landing, to load another repository; a real link, so it opens in a new tab too
+          <a
+            href="/"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+              e.preventDefault()
+              onTab('load')
+            }}
+            aria-label="Repostory: load another repository"
+            title="Load another repository"
+            className="press flex items-center gap-2 rounded-lg text-base font-semibold text-fg no-underline"
+          >
+            <Logo />
+            Repostory
+          </a>
+        )}
         {/* the landing is just the question and the input: no tabs to wander off into, so the first thing you explore is your own repository */}
         {model && !landing && <Tabs tab={tab} onTab={onTab} model={model} />}
         {model && !landing && (

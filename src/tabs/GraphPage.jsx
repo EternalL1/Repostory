@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import CommitGraph, { graphWidth } from '../components/CommitGraph'
+import PanelEdge, { PanelToggle, usePanel } from '../components/PanelEdge'
 import { Button, CopyButton, Dot, HoverCard, Kbd, fieldClass } from '../components/ui'
 import { ancestors, formatDate, shortHash } from '../lib/git'
 import { PixelPointer } from '../components/pixel'
@@ -173,6 +174,14 @@ export default function GraphPage({ model, selected, onSelect, onSetCompare }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [model, highlight, selected, onSelect])
 
+  // the side panels resize and fold away on wide screens; below that the layout stacks and they keep their place
+  const rail = usePanel('branches', { width: 232, min: 180, max: 420 })
+  const inspector = usePanel('commit', { width: 340, min: 280, max: 560 })
+  const railW = rail.open ? rail.width : 0
+  const inspectorW = inspector.open ? inspector.width : 0
+  // a folded panel stays laid out at zero width and turns invisible once the column has closed, so it can animate
+  const folded = (open) => (open ? '' : 'lg:invisible')
+
   const commit = selected ? model.commits.get(selected) : null
   const s = model.stats
   const matchCount = highlight ? highlight.size : null
@@ -189,9 +198,19 @@ export default function GraphPage({ model, selected, onSelect, onSetCompare }) {
   ]
 
   return (
-    <div className="lg:grid lg:h-[calc(100dvh-var(--header-h,53px))] lg:grid-cols-[232px_minmax(0,1fr)_340px]">
+    <div
+      className={`lg:relative lg:grid lg:h-[calc(100dvh-var(--header-h,53px))] ${
+        rail.dragging || inspector.dragging ? '' : 'transition-[grid-template-columns] duration-200 ease-out-strong'
+      }`}
+      // the graph keeps at least 400px: on a narrower window than the widths were set on, the panels give way
+      style={{ gridTemplateColumns: `minmax(0,${railW}px) minmax(400px,1fr) minmax(0,${inspectorW}px)` }}
+    >
       {/* Branch rail */}
-      <aside aria-label="Branches and tags" className="hidden flex-col overflow-y-auto border-r border-line py-4 lg:flex">
+      <aside
+        id="branchRail"
+        aria-label="Branches and tags"
+        className={`hidden flex-col overflow-y-auto border-r border-line py-4 transition-[visibility] duration-200 lg:flex ${folded(rail.open)}`}
+      >
         <h2 className="m-0 mb-1 px-4 text-xs font-medium text-muted">Branches</h2>
         <ul className="m-0 list-none p-0">
           {model.branches.map((b) => (
@@ -244,6 +263,7 @@ export default function GraphPage({ model, selected, onSelect, onSetCompare }) {
       {/* Graph */}
       <section aria-label="Commit graph" className="flex min-w-0 flex-col bg-panel lg:min-h-0">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2">
+          <PanelToggle side="left" panel={rail} label="branches" controls="branchRail" className="-ml-2" />
           <div className="relative flex-[0_1_240px] max-sm:basis-full">
             <label htmlFor="search" className="sr-only">Search commits</label>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted">
@@ -301,6 +321,7 @@ export default function GraphPage({ model, selected, onSelect, onSetCompare }) {
               ))}
             </dl>
           </HoverCard>
+          <PanelToggle side="right" panel={inspector} label="commit details" controls="commitInspector" className="-mr-2" />
         </div>
 
         <div className="overflow-auto lg:min-h-0 lg:flex-1">
@@ -325,9 +346,16 @@ export default function GraphPage({ model, selected, onSelect, onSetCompare }) {
       </section>
 
       {/* Inspector */}
-      <aside aria-label="Selected commit" className="border-t border-line lg:overflow-y-auto lg:border-l lg:border-t-0">
+      <aside
+        id="commitInspector"
+        aria-label="Selected commit"
+        className={`border-t border-line transition-[visibility] duration-200 lg:overflow-y-auto lg:border-l lg:border-t-0 ${folded(inspector.open)}`}
+      >
         <Inspector model={model} commit={commit} onGo={(h) => go(h)} onSetCompare={onSetCompare} />
       </aside>
+
+      <PanelEdge side="left" panel={rail} label="branches" controls="branchRail" otherWidth={inspectorW} />
+      <PanelEdge side="right" panel={inspector} label="commit details" controls="commitInspector" otherWidth={railW} />
     </div>
   )
 }
