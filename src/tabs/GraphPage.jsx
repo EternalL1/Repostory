@@ -131,12 +131,24 @@ function Inspector({ model, commit, onGo, onSetCompare }) {
 export default function GraphPage({ model, selected, onSelect, onSetCompare }) {
   const [query, setQuery] = useState('')
   const [branch, setBranch] = useState('')
+  const [author, setAuthor] = useState('')
   const [showLongest, setShowLongest] = useState(false)
   const [focus, setFocus] = useState(null)
+
+  // everyone who committed, most commits first, for the author filter
+  const authors = useMemo(() => {
+    const counts = new Map()
+    for (const c of model.order) counts.set(c.author, (counts.get(c.author) || 0) + 1)
+    return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+  }, [model])
 
   const highlight = useMemo(() => {
     let set = null
     if (branch) set = ancestors(model.commits, branch)
+    if (author) {
+      const theirs = model.order.filter((c) => c.author === author).map((c) => c.hash)
+      set = set ? new Set(theirs.filter((h) => set.has(h))) : new Set(theirs)
+    }
     const q = query.trim().toLowerCase()
     if (q) {
       const matches = new Set(
@@ -147,7 +159,7 @@ export default function GraphPage({ model, selected, onSelect, onSetCompare }) {
       set = set ? new Set([...set].filter((h) => matches.has(h))) : matches
     }
     return set
-  }, [model, branch, query])
+  }, [model, branch, author, query])
 
   const go = (hash, instant = false) => {
     onSelect(hash)
@@ -285,6 +297,13 @@ export default function GraphPage({ model, selected, onSelect, onSetCompare }) {
             <option value="">All branches</option>
             {model.branches.map((b) => (
               <option key={b.name} value={b.hash}>{b.name}</option>
+            ))}
+          </select>
+          <label htmlFor="authorFilter" className="sr-only">Show author</label>
+          <select id="authorFilter" value={author} onChange={(e) => setAuthor(e.target.value)} className={`${fieldClass} max-w-[180px] bg-ink`}>
+            <option value="">All authors</option>
+            {authors.map(([name, n]) => (
+              <option key={name} value={name}>{name} · {n.toLocaleString('en-US')}</option>
             ))}
           </select>
           <Button

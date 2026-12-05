@@ -156,6 +156,24 @@ export default function ComparePage({ model, comparison: pick, onChange }) {
     }
   }, [pick.a, pick.b])
 
+  // the results are a sheet over the pickers: scrolling down pulls it up until it covers them, and the pickers stay
+  // put underneath (dimming as they go, where the browser can drive that from the scroll). The grabber does it in one go
+  const top = useRef(null)
+  const page = useRef(null)
+  // how far the page scrolls before the sheet covers them: their height, less the sheet's 16px overlap (-mt-4)
+  const coverAt = () => top.current.offsetHeight - 16
+  useLayoutEffect(() => {
+    const set = () => page.current?.style.setProperty('--cover', `${coverAt()}px`)
+    set()
+    const ro = new ResizeObserver(set)
+    ro.observe(top.current)
+    return () => ro.disconnect()
+  }, [])
+  const toggleCover = () => {
+    const cover = coverAt()
+    window.scrollTo({ top: window.scrollY < cover - 2 ? cover : 0, behavior: reducedMotion() ? 'auto' : 'smooth' })
+  }
+
   const same = result.relation === 'same'
   const sides = [
     { side: 'a', name: nameA, color: COL.a, count: sumA.count },
@@ -163,8 +181,9 @@ export default function ComparePage({ model, comparison: pick, onChange }) {
   ]
 
   return (
-    <div className="flex flex-col lg:h-[calc(100dvh-var(--header-h,53px))]">
-      <div className="flex-none border-b border-line px-4 py-5 sm:px-8">
+    <div ref={page}>
+      {/* sticky only when it fits on screen: a taller one would hide its own bottom behind the sheet */}
+      <div ref={top} className="compare-recede top-[var(--header-h,53px)] z-0 px-4 pt-5 pb-9 sm:px-8 [@media(min-height:640px)]:sticky">
         <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           <SideCard id="branchA" label="Branch A" color={COL.a} value={pick.a} options={options} onChange={(a) => onChange({ ...pick, a })} summary={sumA} name={nameA} />
           <button
@@ -186,88 +205,101 @@ export default function ComparePage({ model, comparison: pick, onChange }) {
         </div>
       </div>
 
-      {view === 'graph' ? (
-        <section key="graph" aria-label="Commit graph with comparison" className="land-swap flex min-w-0 flex-col bg-panel lg:min-h-0 lg:flex-1">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line px-4 py-2 text-xs text-muted">
-            <span className="flex items-center gap-1.5"><Dot color={COL.a} />only in A</span>
-            <span className="flex items-center gap-1.5"><Dot color={COL.b} />only in B</span>
-            <span className="flex items-center gap-1.5"><Dot color={COL.shared} />shared</span>
-            <span className="flex items-center gap-1.5">
-              <span className="size-2 rounded-full border-[1.5px] border-dashed border-merge-base" />merge-base
-            </span>
-            <span>faded: reachable from neither</span>
-          </div>
-          <div className="overflow-auto lg:min-h-0 lg:flex-1">
-            <CommitGraph model={model} mode="compare" comparison={result} focus={base ? { hash: base.hash } : null} />
-          </div>
-        </section>
-      ) : (
-        <div key={`${pick.a}:${pick.b}`} className="land-swap px-4 pb-10 sm:px-8 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-          {same ? (
-            <p className="m-0 py-10 text-center text-sm text-soft">
-              Both sides point at <span className="font-mono">{shortHash(pick.a)}</span>: there is nothing to compare.
-            </p>
-          ) : (
-            <>
-              {/* phones show one column at a time. Below lg the page scrolls, so sticky parts sit under the app header */}
-              <div className="sticky top-[var(--header-h,53px)] z-[2] bg-ink pt-4 pb-2 sm:hidden">
-                <Segmented
-                  options={sides.map((x) => ({ id: x.side, label: `${clip(x.name, 14)} · ${x.count.toLocaleString('en-US')}` }))}
-                  value={mobileSide}
-                  onChange={setMobileSide}
-                  label="Side"
-                  className="flex w-full"
-                />
-              </div>
+      <div className="relative z-[1] -mt-4 min-h-[calc(100dvh-var(--header-h,53px))] rounded-t-2xl border-t border-line bg-ink shadow-[0_-12px_32px_rgba(0,0,0,0.22)]">
+        <button
+          type="button"
+          onClick={toggleCover}
+          aria-label="Cover or show the branch pickers"
+          title="Cover or show the branch pickers"
+          className="group mx-auto flex h-5 w-16 cursor-pointer items-center justify-center"
+        >
+          <span aria-hidden="true" className="h-1 w-9 rounded-full bg-line-strong transition-colors duration-150 group-hover:bg-line-hover" />
+        </button>
 
-              <div ref={columns} className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
-                {/* column heads, sticky while the timeline scrolls */}
-                {sides.map((x) => (
-                  <div key={x.side} data-side={x.side} className="sticky top-[var(--header-h,53px)] z-[1] items-center gap-2 border-b border-line bg-ink pt-4 pb-2 text-sm font-semibold max-sm:hidden sm:flex lg:top-0">
-                    <Dot color={x.color} />
-                    <span className="min-w-0 truncate">Only in <span className="font-mono">{x.name}</span></span>
-                    <span className="ml-auto text-xs font-normal tabular-nums text-muted">{x.count.toLocaleString('en-US')}</span>
-                  </div>
-                ))}
-                {sides.map((x) =>
-                  x.count === 0 ? (
-                    <p key={`empty-${x.side}`} data-side={x.side} className={`m-0 px-2 pt-3 text-xs text-muted sm:row-start-2 ${x.side === 'b' ? 'sm:col-start-2' : 'sm:col-start-1'} ${mobileSide === x.side ? '' : 'max-sm:hidden'}`}>
-                      Nothing only here: everything in <span className="font-mono">{x.name}</span> is already in the other side.
-                    </p>
-                  ) : null,
+        {view === 'graph' ? (
+          <section key="graph" aria-label="Commit graph with comparison" className="land-swap flex min-w-0 flex-col bg-panel">
+            <div className="sticky top-[var(--header-h,53px)] z-[2] flex flex-wrap items-center gap-x-4 gap-y-1 border-y border-line bg-panel px-4 py-2 text-xs text-muted">
+              <span className="flex items-center gap-1.5"><Dot color={COL.a} />only in A</span>
+              <span className="flex items-center gap-1.5"><Dot color={COL.b} />only in B</span>
+              <span className="flex items-center gap-1.5"><Dot color={COL.shared} />shared</span>
+              <span className="flex items-center gap-1.5">
+                <span className="size-2 rounded-full border-[1.5px] border-dashed border-merge-base" />merge-base
+              </span>
+              <span>faded: reachable from neither</span>
+            </div>
+            {/* scrolls with the page, so the sheet always rises first; clipped sideways on wide screens so it stays windowed */}
+            <div className="overflow-x-auto lg:overflow-x-clip">
+              <CommitGraph model={model} mode="compare" comparison={result} focus={base ? { hash: base.hash } : null} />
+            </div>
+          </section>
+        ) : (
+          <div key={`${pick.a}:${pick.b}`} className="land-swap px-4 pb-10 sm:px-8">
+            {same ? (
+              <p className="m-0 py-10 text-center text-sm text-soft">
+                Both sides point at <span className="font-mono">{shortHash(pick.a)}</span>: there is nothing to compare.
+              </p>
+            ) : (
+              <>
+                {/* phones show one column at a time. The page scrolls, so sticky parts sit under the app header */}
+                <div className="sticky top-[var(--header-h,53px)] z-[2] bg-ink pt-4 pb-2 sm:hidden">
+                  <Segmented
+                    options={sides.map((x) => ({ id: x.side, label: `${clip(x.name, 14)} · ${x.count.toLocaleString('en-US')}` }))}
+                    value={mobileSide}
+                    onChange={setMobileSide}
+                    label="Side"
+                    className="flex w-full"
+                  />
+                </div>
+
+                <div ref={columns} className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+                  {/* column heads, sticky while the timeline scrolls */}
+                  {sides.map((x) => (
+                    <div key={x.side} data-side={x.side} className="sticky top-[var(--header-h,53px)] z-[1] items-center gap-2 border-b border-line bg-ink pt-4 pb-2 text-sm font-semibold max-sm:hidden sm:flex">
+                      <Dot color={x.color} />
+                      <span className="min-w-0 truncate">Only in <span className="font-mono">{x.name}</span></span>
+                      <span className="ml-auto text-xs font-normal tabular-nums text-muted">{x.count.toLocaleString('en-US')}</span>
+                    </div>
+                  ))}
+                  {sides.map((x) =>
+                    x.count === 0 ? (
+                      <p key={`empty-${x.side}`} data-side={x.side} className={`m-0 px-2 pt-3 text-xs text-muted sm:row-start-2 ${x.side === 'b' ? 'sm:col-start-2' : 'sm:col-start-1'} ${mobileSide === x.side ? '' : 'max-sm:hidden'}`}>
+                        Nothing only here: everything in <span className="font-mono">{x.name}</span> is already in the other side.
+                      </p>
+                    ) : null,
+                  )}
+
+                  {timeline.days.map((d) => (
+                    <div key={d.day} className="contents">
+                      <p className={`col-span-full m-0 mt-4 mb-1 flex items-center gap-3 text-xs text-muted ${d.rows.some((r) => r.side === mobileSide) ? '' : 'max-sm:hidden'}`}>
+                        {formatDate(d.day, { year: true }) || 'No date'}
+                        <span className="h-px flex-1 bg-line" />
+                      </p>
+                      {d.rows.map(({ side, commit }) => (
+                        <div
+                          key={commit.hash}
+                          data-side={side}
+                          className={`min-w-0 ${side === 'a' ? 'sm:col-start-1' : 'sm:col-start-2'} ${mobileSide === side ? '' : 'max-sm:hidden'}`}
+                        >
+                          <Row commit={commit} color={side === 'a' ? COL.a : COL.b} />
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+
+                {timeline.hidden > 0 && (
+                  <p className="m-0 mt-3 text-center text-xs text-muted">
+                    and {timeline.hidden.toLocaleString('en-US')} older commits, all marked in the Graph view
+                  </p>
                 )}
-
-                {timeline.days.map((d) => (
-                  <div key={d.day} className="contents">
-                    <p className={`col-span-full m-0 mt-4 mb-1 flex items-center gap-3 text-xs text-muted ${d.rows.some((r) => r.side === mobileSide) ? '' : 'max-sm:hidden'}`}>
-                      {formatDate(d.day, { year: true }) || 'No date'}
-                      <span className="h-px flex-1 bg-line" />
-                    </p>
-                    {d.rows.map(({ side, commit }) => (
-                      <div
-                        key={commit.hash}
-                        data-side={side}
-                        className={`min-w-0 ${side === 'a' ? 'sm:col-start-1' : 'sm:col-start-2'} ${mobileSide === side ? '' : 'max-sm:hidden'}`}
-                      >
-                        <Row commit={commit} color={side === 'a' ? COL.a : COL.b} />
-                      </div>
-                    ))}
-                  </div>
-                ))}
-              </div>
-
-              {timeline.hidden > 0 && (
-                <p className="m-0 mt-3 text-center text-xs text-muted">
-                  and {timeline.hidden.toLocaleString('en-US')} older commits, all marked in the Graph view
-                </p>
-              )}
-              <div className="mt-6">
-                <SplitCard base={base} nameA={nameA} nameB={nameB} nB={sumB.count} relation={result.relation} />
-              </div>
-            </>
-          )}
-        </div>
-      )}
+                <div className="mt-6">
+                  <SplitCard base={base} nameA={nameA} nameB={nameB} nB={sumB.count} relation={result.relation} />
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   )
 }
