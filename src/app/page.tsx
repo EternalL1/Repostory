@@ -13,6 +13,14 @@ const jsonLd = {
   description: SITE_DESCRIPTION,
   applicationCategory: 'DeveloperApplication',
   operatingSystem: 'Any',
+  browserRequirements: 'Requires JavaScript',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  featureList: [
+    'A tap-through Story of a repository’s history, with a card to share',
+    'An interactive commit graph',
+    'Team insights: who committed what, and when',
+    'Side-by-side comparison of two commits',
+  ],
 }
 
 export default function Home() {
