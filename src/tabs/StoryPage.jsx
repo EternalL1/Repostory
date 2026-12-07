@@ -37,11 +37,21 @@ const isLight = (hex) => {
   return 0.299 * r + 0.587 * g + 0.114 * b > 140
 }
 
-/** One slide on its card: color, backdrop, content. Re-keyed per slide so the entrance plays every time. */
-function SlideView({ slide, stats, card, onCard }) {
+/**
+ * One slide on its card: color, backdrop, content. Re-keyed per slide so the entrance plays going forward; going back
+ * (`settled`) it's already been seen, so its entrances jump to their end. The idles (infinite) keep running.
+ */
+function SlideView({ slide, stats, card, onCard, settled }) {
   const { theme, backdrop, render: Render } = slide
+  const root = useRef(null)
+  useLayoutEffect(() => {
+    if (!settled) return
+    for (const a of root.current.getAnimations({ subtree: true })) {
+      if (a.effect?.getTiming().iterations !== Infinity) a.finish()
+    }
+  }, [settled])
   return (
-    <div className="absolute inset-0 overflow-hidden" style={{ background: theme.bg, color: theme.fg }}>
+    <div ref={root} className="absolute inset-0 overflow-hidden" style={{ background: theme.bg, color: theme.fg }}>
       {backdrop && <Backdrop {...backdrop} />}
       <Render s={stats} theme={theme} card={card} onCard={onCard} />
     </div>
@@ -66,6 +76,8 @@ function toCover(cover, player) {
 export function StoryPlayer({ stats, onClose, onShare = null, origin = null, shared = false, card = DEFAULT_CARD, onCard = () => {} }) {
   const slides = useMemo(() => slidesFor(stats), [stats])
   const [index, setIndex] = useState(0)
+  const [settled, setSettled] = useState(false)
+  const at = useRef(0)
   const [paused, setPaused] = useState(false)
   const [held, setHeld] = useState(false)
   // > 0 while the viewer scrolls something on the slide (the calendar); holds the Story like a press does
@@ -112,12 +124,15 @@ export function StoryPlayer({ stats, onClose, onShare = null, origin = null, sha
     count(shared ? 'shared_story_finished' : 'story_finished')
   }, [last, shared])
 
+  // stepping back lands on a finished slide; forward, or a replay, plays it
   const go = useCallback(
-    (to) => {
+    (to, settle = to < at.current) => {
       if (to < 0) to = 0
       if (to >= slides.length) return
       progress.current = 0
+      at.current = to
       setExploring(0)
+      setSettled(settle)
       setIndex(to)
     },
     [slides.length],
@@ -235,7 +250,7 @@ export function StoryPlayer({ stats, onClose, onShare = null, origin = null, sha
       >
         <StoryPaused.Provider value={paused || held || exploring > 0}>
           <StoryHold.Provider value={hold}>
-            <SlideView key={slide.id} slide={slide} stats={stats} card={card} onCard={onCard} />
+            <SlideView key={slide.id} slide={slide} stats={stats} card={card} onCard={onCard} settled={settled} />
           </StoryHold.Provider>
         </StoryPaused.Provider>
 
@@ -285,7 +300,7 @@ export function StoryPlayer({ stats, onClose, onShare = null, origin = null, sha
                 Share link
               </button>
             )}
-            <button type="button" onClick={() => go(0)} aria-label="Replay" title="Replay" className="press grid size-10 cursor-pointer place-items-center rounded-full bg-white/15 text-white hover:bg-white/25">
+            <button type="button" onClick={() => go(0, false)} aria-label="Replay" title="Replay" className="press grid size-10 cursor-pointer place-items-center rounded-full bg-white/15 text-white hover:bg-white/25">
               <ReplayIcon />
             </button>
           </div>

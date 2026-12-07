@@ -176,8 +176,10 @@ body {
   animation-delay: var(--d, 0ms);
 }
 @media (prefers-reduced-motion: reduce) {
+  /* fades in place of moves, so they keep a duration (theme.css zeroes the rest) */
   .fan-deal {
     animation-name: land-fade;
+    animation-duration: 300ms !important;
   }
   .fan-card {
     transition: none;
@@ -185,8 +187,12 @@ body {
   .land-rise,
   .land-word {
     animation-name: land-fade;
+    animation-duration: 300ms !important;
     animation-delay: 0ms;
     filter: none;
+  }
+  .land-swap {
+    animation-duration: 160ms !important;
   }
   .land-draw,
   .land-pop {
@@ -196,6 +202,7 @@ body {
   .land-unfold,
   .land-unfold[data-open] {
     transition: opacity 200ms var(--ease-out-strong);
+    transition-duration: 200ms !important;
   }
   .land-unfold > div > * {
     transition: none;

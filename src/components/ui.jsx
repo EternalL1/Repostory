@@ -49,51 +49,102 @@ export function Button({ variant = 'secondary', className = '', ...props }) {
   )
 }
 
+const PILL_SHADOW = 'shadow-[0_1px_2px_rgba(0,0,0,0.18)]'
+const PILL_RING = 'shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-fg)_8%,transparent)]'
+const PILL_MOVE = 'transition-[transform,width] duration-200 ease-out-strong'
+
+/**
+ * The sliding pill of a tab bar, and the active labels drawn over it. The labels are a second copy of the row, clipped
+ * to the pill and moving with it, so a tab turns active exactly where the pill's edge crosses it rather than on a
+ * timer of its own. `ref(id)` goes on each tab, `box` on the row (relative, 3px padding). Before the tabs: `pill()`;
+ * after them: `activeLabels(labels)`, then `ring()`. Render functions, not components, so the elements persist and
+ * their transitions run.
+ */
+export function usePill(value) {
+  const box = useRef(null)
+  const tabs = useRef(new Map())
+  const [geo, setGeo] = useState(null)
+  const measured = useRef(false)
+  useLayoutEffect(() => {
+    const measure = () => {
+      if (!box.current) return
+      const at = {}
+      for (const [id, el] of tabs.current) at[id] = { x: el.offsetLeft, w: el.offsetWidth }
+      setGeo({ w: box.current.offsetWidth, at })
+    }
+    measure()
+    // a resize, or a row that was hidden (display: none) coming into view
+    const seen = new ResizeObserver(measure)
+    seen.observe(box.current)
+    return () => seen.disconnect()
+  }, [value])
+  // first paint places the pill without animating it in from nowhere
+  const animate = measured.current
+  if (geo) measured.current = true
+  const pill = geo?.at[value]?.w ? geo.at[value] : null
+  const ref = (id) => (el) => {
+    if (el) tabs.current.set(id, el)
+    else tabs.current.delete(id)
+  }
+  const slide = pill && { width: pill.w, transform: `translateX(${pill.x}px)` }
+  const move = animate ? PILL_MOVE : ''
+
+  const renderPill = (children) =>
+    pill && (
+      <span aria-hidden="true" className={`absolute inset-y-[3px] left-0 rounded-[7px] bg-pill ${PILL_SHADOW} ${move}`} style={slide}>
+        {children}
+      </span>
+    )
+  // the clip and the pill share duration and curve, so the clip's edges stay on the pill's for the whole slide
+  const activeLabels = (labels) =>
+    pill && (
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 ${animate ? 'transition-[clip-path] duration-200 ease-out-strong' : ''}`}
+        style={{ clipPath: `inset(3px ${geo.w - pill.x - pill.w}px 3px ${pill.x}px round 7px)` }}
+      >
+        {labels.map(({ id, label, className = '' }) => {
+          const t = geo.at[id]
+          return (
+            t && (
+              <span key={id} className={`absolute inset-y-[3px] grid place-items-center whitespace-nowrap text-sm font-medium ${className}`} style={{ left: t.x, width: t.w }}>
+                {label}
+              </span>
+            )
+          )
+        })}
+      </span>
+    )
+  // the pill's hairline edge, on top so the active labels' fill doesn't cover it
+  const ring = () =>
+    pill && <span aria-hidden="true" className={`pointer-events-none absolute inset-y-[3px] left-0 rounded-[7px] ${PILL_RING} ${move}`} style={slide} />
+
+  return { box, ref, pill: renderPill, activeLabels, ring }
+}
+
 /**
  * Two or three choices in one control, like the tab bar: the pill slides to the picked one, so the change has a
  * direction. `options` are { id, label }.
  */
 export function Segmented({ options, value, onChange, label, className = '' }) {
-  const refs = useRef(new Map())
-  const [pill, setPill] = useState(null)
-  const measured = useRef(false)
-  useLayoutEffect(() => {
-    const measure = () => {
-      const el = refs.current.get(value)
-      if (el) setPill({ x: el.offsetLeft, w: el.offsetWidth })
-    }
-    measure()
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
-  }, [value])
-  // first paint places the pill without animating it in from nowhere
-  const animate = measured.current
-  if (pill) measured.current = true
+  const { box, ref, pill, activeLabels, ring } = usePill(value)
   return (
-    <div role="group" aria-label={label} className={`relative inline-flex rounded-[10px] bg-panel-2 p-[3px] ${className}`}>
-      {pill && (
-        <span
-          aria-hidden="true"
-          className={`absolute inset-y-[3px] left-0 rounded-[7px] bg-pill shadow-[0_1px_2px_rgba(0,0,0,0.18),inset_0_0_0_1px_color-mix(in_srgb,var(--color-fg)_8%,transparent)] ${
-            animate ? 'transition-[transform,width] duration-200 ease-out-strong' : ''
-          }`}
-          style={{ width: pill.w, transform: `translateX(${pill.x}px)` }}
-        />
-      )}
+    <div ref={box} role="group" aria-label={label} className={`relative inline-flex rounded-[10px] bg-panel-2 p-[3px] ${className}`}>
+      {pill()}
       {options.map((o) => (
         <button
           key={o.id}
-          ref={(el) => { if (el) refs.current.set(o.id, el); else refs.current.delete(o.id) }}
+          ref={ref(o.id)}
           type="button"
           aria-pressed={o.id === value}
           onClick={() => onChange(o.id)}
-          className={`relative min-h-8 flex-1 cursor-pointer whitespace-nowrap rounded-[7px] px-3 text-sm font-medium transition-colors duration-150 ${
-            o.id === value ? 'text-fg' : 'text-muted hover:text-subtle'
-          }`}
+          className="relative min-h-8 flex-1 cursor-pointer whitespace-nowrap rounded-[7px] px-3 text-sm font-medium text-muted transition-colors duration-150 hover:text-subtle"
         >
           {o.label}
         </button>
       ))}
+      {activeLabels(options.map((o) => ({ ...o, className: 'bg-pill text-fg' })))}
+      {ring()}
     </div>
   )
 }

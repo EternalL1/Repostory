@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { PixelLogo, PixelSparkle } from './pixel'
+import { usePill } from './ui'
 
 // the landing isn't a tab: the logo goes back to it
 export const TABS = [
@@ -117,61 +118,35 @@ function StoryLabel({ active, modelKey }) {
   )
 }
 
-/** Segmented control: the active pill slides from the previous tab, so the change has a direction. */
+/**
+ * Segmented control: the active pill slides from the previous tab, so the change has a direction. Plain tabs turn
+ * active where the pill's edge crosses them (usePill's clipped labels); Story keeps its own cross-fade onto the
+ * gradient pill.
+ */
 function Tabs({ tab, onTab, model }) {
-  const refs = useRef(new Map())
-  const [pill, setPill] = useState(null)
-  const measured = useRef(false)
+  const { box, ref, pill, activeLabels, ring } = usePill(tab)
   const modelKey = model ? `${model.name}:${model.stats.commits}` : ''
 
-  useLayoutEffect(() => {
-    const measure = () => {
-      const el = refs.current.get(tab)
-      if (el) setPill({ x: el.offsetLeft, w: el.offsetWidth })
-    }
-    measure()
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
-  }, [tab])
-
-  // first paint places the pill without animating it in from nowhere
-  const animate = measured.current
-  if (pill) measured.current = true
-
   return (
-    <nav aria-label="Main" className="relative flex rounded-[10px] bg-panel-2 p-[3px] max-sm:order-2">
-      {pill && (
+    <nav ref={box} aria-label="Main" className="relative flex rounded-[10px] bg-panel-2 p-[3px] max-sm:order-2">
+      {pill(
         <span
-          aria-hidden="true"
-          className={`absolute inset-y-[3px] left-0 rounded-[7px] bg-pill shadow-[0_1px_2px_rgba(0,0,0,0.18),inset_0_0_0_1px_color-mix(in_srgb,var(--color-fg)_8%,transparent)] ${
-            animate ? 'transition-[transform,width] duration-200 ease-out-strong' : ''
+          className={`absolute inset-0 rounded-[inherit] ${STORY_GRADIENT} transition-opacity duration-200 ease-out-strong ${
+            tab === 'story' ? '' : 'opacity-0'
           }`}
-          style={{ width: pill.w, transform: `translateX(${pill.x}px)` }}
-        >
-          <span
-            className={`absolute inset-0 rounded-[inherit] ${STORY_GRADIENT} transition-opacity duration-200 ease-out-strong ${
-              tab === 'story' ? '' : 'opacity-0'
-            }`}
-          />
-        </span>
+        />,
       )}
       {TABS.map((t) => {
         const active = t.id === tab
         return (
           <button
             key={t.id}
-            ref={(el) => { if (el) refs.current.set(t.id, el); else refs.current.delete(t.id) }}
+            ref={ref(t.id)}
             type="button"
             aria-current={active ? 'page' : undefined}
             onClick={() => onTab(t.id)}
             className={`group relative min-h-8 cursor-pointer rounded-[7px] px-3.5 text-sm font-medium transition-colors duration-150 ${
-              t.id === 'story'
-                ? active
-                  ? 'text-story-on'
-                  : 'text-story-a'
-                : active
-                  ? 'text-fg'
-                  : 'text-muted hover:text-subtle'
+              t.id === 'story' ? (active ? 'text-story-on' : 'text-story-a') : 'text-muted hover:text-subtle'
             }`}
           >
             {t.id === 'story' ? (
@@ -182,6 +157,8 @@ function Tabs({ tab, onTab, model }) {
           </button>
         )
       })}
+      {activeLabels(TABS.filter((t) => t.id !== 'story').map((t) => ({ ...t, className: 'bg-pill text-fg' })))}
+      {ring()}
     </nav>
   )
 }

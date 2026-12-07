@@ -202,6 +202,8 @@
   }
 }
 
+/* Reduced motion: everything settles at once. A rule that has its own reduced-motion version (a fade in place of a
+   move) takes its time back with an !important duration of its own: a class outranks `*` once both are important. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
