@@ -396,6 +396,7 @@
   }
   .story-charge {
     animation-name: story-fade;
+    animation-duration: 300ms !important;
     animation-delay: 0ms !important;
   }
   /* the steam holds still, as drawn */
@@ -436,6 +437,7 @@
   .story-block,
   .story-bar {
     animation-name: story-fade;
+    animation-duration: 300ms !important;
     animation-delay: 0ms !important;
   }
   .story-shine,
@@ -447,6 +449,7 @@
   .story-log,
   .story-flame {
     animation-name: story-fade;
+    animation-duration: 300ms !important;
     animation-delay: 0ms !important;
   }
   .story-spark,
@@ -455,6 +458,7 @@
   }
   .story-reveal {
     transition: opacity 200ms ease;
+    transition-duration: 200ms !important;
     transform: none;
   }
 }
