@@ -10,7 +10,7 @@ export const HISTORY_LIMIT = 2000 // commits on the default branch
 const PAGE = 100 // GitHub's largest history page
 const BRANCHES = 50 // most recently updated branches looked at
 const BRANCH_PAGES = 3 // pages per other branch before giving up on reaching loaded history
-const EXTRA_LIMIT = 1000 // commits added by other branches, in total
+export const EXTRA_LIMIT = 1000 // commits added by other branches, in total
 const PAGE_CONCURRENCY = 20 // default-branch pages in flight at once: one wave for the whole limit
 const BRANCH_CONCURRENCY = 8 // branches walked at once
 

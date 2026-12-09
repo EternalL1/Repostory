@@ -6,7 +6,7 @@ import { slidesFor } from '../components/story/slides'
 import { buildModel, GIT_LOG_FILE_COMMAND, LOG_FILE } from '../lib/git'
 import { SAMPLES } from '../lib/samples'
 import { storyStats } from '../lib/story'
-import { parseRepoInput } from '../lib/github'
+import { EXTRA_LIMIT, HISTORY_LIMIT, parseRepoInput } from '../lib/github'
 import { Button, CopyButton, fieldClass } from '../components/ui'
 import { PixelClipboard, PixelTerminal } from '../components/pixel'
 import { StoryPlayer } from './StoryPage'
@@ -382,7 +382,8 @@ function CardFan({ intro, stats, cover, onPlay }) {
   const slides = useMemo(() => new Map(slidesFor(stats).map((x) => [x.id, x])), [stats])
 
   return (
-    <div className="flex justify-center">
+    // the demo slides are real text in the HTML; data-nosnippet keeps their made-up team out of search snippets
+    <div data-nosnippet className="flex justify-center">
       <button
         type="button"
         onClick={onPlay}
@@ -458,25 +459,85 @@ const FEATURES = [
   },
 ]
 
-// when each part of the features section rises in: the rule draws first, the heading follows, then the four
-// columns close behind each other (uneven gaps, so it reads as one motion rather than a metronome)
-const FEATURE_RISE = { heading: 120, items: [240, 300, 350, 390] }
+/** How a visit goes, in three steps (the order the app itself follows). */
+const STEPS = [
+  {
+    title: 'Load a repository',
+    text: (
+      <>
+        Paste a public GitHub link, or run one <code className="font-mono text-[0.92em] text-subtle">git log</code> command in any repository and drop the
+        file it saves. A private history is read in your browser and never uploaded.
+      </>
+    ),
+  },
+  {
+    title: 'Explore its history',
+    text: 'The commit graph, branch comparison and team insights open on what you loaded: every commit, who made it and when.',
+  },
+  {
+    title: 'Share the Story',
+    text: 'The highlights play back as tap-through slides. Save the last card as an image, or make a link to send.',
+  },
+]
+
+/** What people ask before they paste anything. Every answer is checked against the app (the limits come from
+ *  lib/github.ts; the share lifetime is db/shares.ts's SHARE_TTL_DAYS): keep them true when those change. */
+const QUESTIONS = [
+  {
+    q: 'Is Repostory free?',
+    a: 'Yes. There’s no account and no sign-up: paste a link or a log and the history opens.',
+  },
+  {
+    q: 'What is a Git history visualizer?',
+    a: 'A tool that turns the list of commits in a Git repository into pictures you can read at a glance: a graph of branches and merges, who worked when, and how two branches differ. Repostory does all three, and adds a Story of the highlights.',
+  },
+  {
+    q: 'Does it work with private repositories?',
+    a: 'Yes. Open “Private repository?”, run the git log command it shows and drop the file it saves. The file is read in your browser and never uploaded.',
+  },
+  {
+    q: 'Does it work with GitLab, Bitbucket or other Git hosts?',
+    a: 'Yes, through the same log file. The command is plain Git, so it works in any repository on any host; only the link box is GitHub-only.',
+  },
+  {
+    q: 'How much history does it load?',
+    a: (
+      <>
+        From a GitHub link, the newest {HISTORY_LIMIT.toLocaleString('en-US')} commits on the default branch, plus up to{' '}
+        {EXTRA_LIMIT.toLocaleString('en-US')} from other branches. A log file holds the whole history; for a very large repository, add{' '}
+        <code className="whitespace-nowrap font-mono text-[0.92em] text-subtle">-n 50000</code> to keep the newest 50,000 commits.
+      </>
+    ),
+  },
+  {
+    q: 'What is saved when I share a Story?',
+    // "a year" is SHARE_TTL_DAYS (db/shares.ts, server-only, so not importable here)
+    a: 'Only what the Story shows: the repository’s name, its counts and dates, and its top contributors and files. The link lasts a year, and you can delete it sooner.',
+  },
+]
+
+// when each part of a section rises in: the rule draws first, the heading follows, then its items close behind each
+// other (uneven gaps, so it reads as one motion rather than a metronome)
+const RISE = { heading: 120, items: [240, 300, 350, 390, 420, 445] }
+const riseAt = (ms) => ({ '--d': `${ms}ms` })
+/** The style for item `i` of a section: its place in the stagger. */
+const itemRise = (i) => riseAt(RISE.items[Math.min(i, RISE.items.length - 1)])
 
 /**
- * Below the fold, it rises in the first time it scrolls into view. It's hidden only once JavaScript has armed it, and
- * only if its heading starts off screen (the section's own top sits right on the fold on a desktop, so it's no
- * guide): the server HTML, crawlers and a page reloaded mid-scroll all get it as is. Side by side (sm and up) the
- * parts rise together, staggered; stacked on a phone each one rises as it reaches the eye, or the lower columns would
- * finish off screen.
+ * A landing section below the fold: a rule, an H2 and its items (each `reveal-rise` with `itemRise(i)`). It rises in
+ * the first time it scrolls into view. It's hidden only once JavaScript has armed it, and only if its heading starts
+ * off screen (the first section's own top sits right on the fold on a desktop, so it's no guide): the server HTML,
+ * crawlers and a page reloaded mid-scroll all get it as is. Side by side (sm and up) the parts rise together,
+ * staggered; stacked on a phone each one rises as it reaches the eye, or the lower ones would finish off screen.
  */
-function Features() {
+function RevealSection({ id, title, first = false, children }) {
   const root = useRef(null)
   const heading = useRef(null)
   const [armed, setArmed] = useState(false)
   useEffect(() => {
     if (!heading.current || heading.current.getBoundingClientRect().top < window.innerHeight) return
     setArmed(true)
-    const parts = [...root.current.querySelectorAll('.feat-rule, .feat-rise')]
+    const parts = [...root.current.querySelectorAll('.reveal-rule, .reveal-rise')]
     const show = (el) => el.setAttribute('data-in', '')
     const together = window.matchMedia('(min-width: 640px)').matches
     // a little past the fold, so the rise happens where the eye is, not at the very bottom edge
@@ -496,28 +557,70 @@ function Features() {
     else parts.forEach((el) => seen.observe(el))
     return () => seen.disconnect()
   }, [])
-  const at = (ms) => ({ '--d': `${ms}ms` })
 
   return (
-    <section ref={root} data-reveal={armed ? 'armed' : undefined} aria-labelledby="featuresTitle" className="mx-auto max-w-[1240px] px-4 pb-24 pt-8 sm:px-8 sm:pt-16">
-      <div aria-hidden="true" className="feat-rule h-px bg-line" />
+    <section
+      ref={root}
+      data-reveal={armed ? 'armed' : undefined}
+      aria-labelledby={id}
+      className={`mx-auto max-w-[1240px] px-4 pb-20 sm:px-8 ${first ? 'pt-8 sm:pt-16' : ''}`}
+    >
+      <div aria-hidden="true" className="reveal-rule h-px bg-line" />
       <div className="pt-10">
-        <h2 ref={heading} id="featuresTitle" className="feat-rise m-0 text-xl font-semibold tracking-[-0.01em]" style={at(FEATURE_RISE.heading)}>
-          What you can see in a Git repository
+        <h2 ref={heading} id={id} className="reveal-rise m-0 text-xl font-semibold tracking-[-0.01em]" style={riseAt(RISE.heading)}>
+          {title}
         </h2>
+        {children}
+      </div>
+    </section>
+  )
+}
+
+const itemText = 'm-0 mt-1.5 text-sm leading-relaxed text-soft text-pretty'
+
+/** Below the hero, in reading order: what you can see, how it works, then the questions people ask first. */
+function MoreAbout() {
+  return (
+    <>
+      <RevealSection id="featuresTitle" title="What Repostory shows in your Git history" first>
         <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
           {FEATURES.map((f, i) => (
-            <div key={f.title} className="feat-rise" style={at(FEATURE_RISE.items[i])}>
+            <div key={f.title} className="reveal-rise" style={itemRise(i)}>
               <h3 className="m-0 flex items-center gap-2 text-sm font-semibold">
                 <span aria-hidden="true" className="size-2 flex-none rounded-full" style={{ background: f.color }} />
                 {f.title}
               </h3>
-              <p className="m-0 mt-1.5 text-sm leading-relaxed text-soft text-pretty">{f.text}</p>
+              <p className={itemText}>{f.text}</p>
             </div>
           ))}
         </div>
-      </div>
-    </section>
+      </RevealSection>
+
+      <RevealSection id="howTitle" title="How Repostory works">
+        <ol className="m-0 mt-6 grid list-none grid-cols-1 gap-x-8 gap-y-6 p-0 sm:grid-cols-3">
+          {STEPS.map((step, i) => (
+            <li key={step.title} className="reveal-rise" style={itemRise(i)}>
+              <span aria-hidden="true" className="font-mono text-xs tabular-nums text-muted">
+                {String(i + 1).padStart(2, '0')}
+              </span>
+              <h3 className="m-0 mt-1 text-sm font-semibold">{step.title}</h3>
+              <p className={itemText}>{step.text}</p>
+            </li>
+          ))}
+        </ol>
+      </RevealSection>
+
+      <RevealSection id="questionsTitle" title="Questions">
+        <div className="mt-6 grid grid-cols-1 gap-x-12 gap-y-7 lg:grid-cols-2">
+          {QUESTIONS.map((x, i) => (
+            <div key={x.q} className="reveal-rise max-w-[36rem]" style={itemRise(i)}>
+              <h3 className="m-0 text-sm font-semibold">{x.q}</h3>
+              <p className={itemText}>{x.a}</p>
+            </div>
+          ))}
+        </div>
+      </RevealSection>
+    </>
   )
 }
 
@@ -576,7 +679,7 @@ export default function LoadPage({ error, onLoad, onWatchDemo }) {
               ))}
             </h1>
             <p {...rise(360)} className={`m-0 mt-4 max-w-[34rem] text-lg leading-relaxed text-soft text-pretty ${riseClass}`}>
-              Paste a GitHub link. Repostory maps every commit and branch into a graph, shows who worked on what and when, and
+              Paste a GitHub link. Repostory is a Git history visualizer: it maps every commit and branch into a graph, shows who worked on what and when, and
               plays the highlights back as a Story with a card to share.
             </p>
           </div>
@@ -617,7 +720,7 @@ export default function LoadPage({ error, onLoad, onWatchDemo }) {
         {demo && <StoryPlayer stats={demoStats} origin={demoFrom} card={demoCard} onCard={setDemoCard} onClose={() => setDemo(false)} />}
       </main>
 
-      <Features />
+      <MoreAbout />
     </div>
   )
 }
