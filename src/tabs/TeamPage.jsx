@@ -6,12 +6,14 @@ import { clock12 } from '../lib/story'
 import { PixelBolt, PixelCalendar, PixelFire } from '../components/pixel'
 
 
-function DayFigure({ value, label, icon = null }) {
+// a unit after the number ("4 days") sits smaller, so the figure reads first
+function DayFigure({ value, unit = null, label, icon = null }) {
   return (
     <div className="min-w-0">
       <div className="flex items-center gap-2 whitespace-nowrap type-display text-2xl leading-tight tabular-nums sm:text-3xl">
         {icon}
         {value}
+        {unit && <span className="text-base font-medium tracking-normal text-soft">{unit}</span>}
       </div>
       <div className="text-xs leading-snug text-muted">{label}</div>
     </div>
@@ -179,7 +181,8 @@ export default function TeamPage({ model }) {
           <div className="mt-6 grid grid-cols-3 gap-4 sm:pl-[35px]">
             <DayFigure value={days.activeDays} label={days.activeDays === 1 ? 'day with commits' : 'days with commits'} icon={<PixelCalendar />} />
             <DayFigure
-              value={`${days.streak} ${days.streak === 1 ? 'day' : 'days'}`}
+              value={days.streak}
+              unit={days.streak === 1 ? 'day' : 'days'}
               label="longest streak"
               icon={days.streak > 1 ? <PixelFire /> : null}
             />
@@ -197,10 +200,10 @@ export default function TeamPage({ model }) {
           ) : (
             <table className="w-full table-fixed border-collapse text-left">
               <thead>
-                <tr className="text-xs text-muted">
-                  <th className="pb-2 font-normal">File</th>
-                  <th className="w-[112px] pb-2 font-normal">Changes</th>
-                  <th className="w-[96px] pb-2 text-right font-normal">Owners</th>
+                <tr className="type-eyebrow text-muted">
+                  <th className="pb-2 font-medium">File</th>
+                  <th className="w-[112px] pb-2 font-medium">Changes</th>
+                  <th className="w-[96px] pb-2 text-right font-medium">Owners</th>
                 </tr>
               </thead>
               <tbody>
