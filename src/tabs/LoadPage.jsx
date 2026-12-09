@@ -458,16 +458,45 @@ const FEATURES = [
   },
 ]
 
+// when each part of the features section rises in: the rule draws first, the heading follows, then the four
+// columns close behind each other (uneven gaps, so it reads as one motion rather than a metronome)
+const FEATURE_RISE = { heading: 120, items: [240, 300, 350, 390] }
+
+/**
+ * Below the fold, it rises in the first time it scrolls into view. It's hidden only once JavaScript has armed it, and
+ * only if it starts off screen: the server HTML, crawlers and a page reloaded mid-scroll all get it as is.
+ */
 function Features() {
+  const root = useRef(null)
+  const [reveal, setReveal] = useState(null)
+  useEffect(() => {
+    const el = root.current
+    if (!el || el.getBoundingClientRect().top < window.innerHeight) return
+    setReveal('armed')
+    // a little past the fold, so the rise happens where the eye is, not at the very bottom edge
+    const seen = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return
+        setReveal('in')
+        seen.disconnect()
+      },
+      { rootMargin: '0px 0px -15% 0px' },
+    )
+    seen.observe(el)
+    return () => seen.disconnect()
+  }, [])
+  const at = (ms) => ({ '--d': `${ms}ms` })
+
   return (
-    <section aria-labelledby="featuresTitle" className="mx-auto max-w-[1240px] px-4 pb-20 sm:px-8">
-      <div className="border-t border-line pt-10">
-        <h2 id="featuresTitle" className="m-0 text-xl font-semibold tracking-[-0.01em]">
+    <section ref={root} data-reveal={reveal ?? undefined} aria-labelledby="featuresTitle" className="mx-auto max-w-[1240px] px-4 pb-24 pt-8 sm:px-8 sm:pt-16">
+      <div aria-hidden="true" className="feat-rule h-px bg-line" />
+      <div className="pt-10">
+        <h2 id="featuresTitle" className="feat-rise m-0 text-xl font-semibold tracking-[-0.01em]" style={at(FEATURE_RISE.heading)}>
           What you can see in a Git repository
         </h2>
         <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map((f) => (
-            <div key={f.title}>
+          {FEATURES.map((f, i) => (
+            <div key={f.title} className="feat-rise" style={at(FEATURE_RISE.items[i])}>
               <h3 className="m-0 flex items-center gap-2 text-sm font-semibold">
                 <span aria-hidden="true" className="size-2 flex-none rounded-full" style={{ background: f.color }} />
                 {f.title}
@@ -520,7 +549,8 @@ export default function LoadPage({ error, onLoad, onWatchDemo }) {
   return (
     // the card fan's glow spills past the column; it's clipped at the window's edge, not the column's
     <div className="overflow-x-clip">
-      <main className="mx-auto grid max-w-[1240px] grid-cols-1 items-start gap-x-12 gap-y-12 px-4 pb-16 pt-12 sm:px-8 sm:pt-20 lg:grid-cols-[minmax(0,1fr)_auto] lg:pt-24">
+      {/* on a desktop the hero fills the window under the header (57px), so the features start just below the fold */}
+      <main className="mx-auto grid max-w-[1240px] grid-cols-1 items-start gap-x-12 gap-y-12 px-4 pb-16 pt-12 sm:px-8 sm:pt-20 lg:min-h-[calc(100svh-57px)] lg:grid-cols-[minmax(0,1fr)_auto] lg:pt-24">
         <div className="flex min-w-0 flex-col gap-8">
           <div>
             <h1 className="m-0 pb-4 text-[clamp(2.25rem,5.5vw,3.25rem)] font-semibold leading-[1.05] tracking-[-0.025em] text-balance">

@@ -214,6 +214,38 @@ body {
   }
 }
 
+/* Landing features: once they scroll into view the rule draws across (ease-in-out: it travels on screen), then the
+   heading and columns rise in turn (--d). A transition, from the hidden state Features arms below the fold */
+.feat-rule {
+  transform-origin: 0 50%;
+  transition: transform 900ms var(--ease-in-out-strong);
+}
+.feat-rise {
+  transition:
+    opacity 600ms var(--ease-out-strong),
+    transform 600ms var(--ease-out-strong);
+  transition-delay: var(--d, 0ms);
+}
+[data-reveal="armed"] .feat-rule {
+  transform: scaleX(0);
+}
+[data-reveal="armed"] .feat-rise {
+  opacity: 0;
+  transform: translateY(16px);
+}
+@media (prefers-reduced-motion: reduce) {
+  /* nothing travels: the rule is simply there, the text fades in place (theme.css zeroes the rest) */
+  [data-reveal="armed"] .feat-rule,
+  [data-reveal="armed"] .feat-rise {
+    transform: none;
+  }
+  .feat-rise {
+    transition: opacity 300ms var(--ease-out-strong);
+    transition-duration: 300ms !important;
+    transition-delay: 0ms;
+  }
+}
+
 /* Compare: the pickers dim and settle back as the results sheet rises over them, driven by the page's scroll
    (--cover is their height). Browsers without scroll-driven animations just slide the sheet over */
 @keyframes compare-recede {
