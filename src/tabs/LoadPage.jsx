@@ -541,15 +541,19 @@ function RevealSection({ id, title, first = false, children }) {
     const show = (el) => el.setAttribute('data-in', '')
     const together = window.matchMedia('(min-width: 640px)').matches
     // a little past the fold, so the rise happens where the eye is, not at the very bottom edge
+    // the observer reports once as soon as it starts (usually "not in view"), so stop watching only after a reveal
     const seen = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
           if (!e.isIntersecting) continue
-          if (together) parts.forEach(show)
-          else show(e.target)
+          if (together) {
+            parts.forEach(show)
+            seen.disconnect()
+            return
+          }
+          show(e.target)
           seen.unobserve(e.target)
         }
-        if (together) seen.disconnect()
       },
       { rootMargin: '0px 0px -15% 0px' },
     )
