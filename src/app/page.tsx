@@ -16,10 +16,10 @@ const jsonLd = {
   browserRequirements: 'Requires JavaScript',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   featureList: [
-    'A tap-through Story of a repository’s history, with a card to share',
-    'An interactive commit graph',
+    'An interactive commit graph of a Git repository’s history',
+    'Side-by-side comparison of two branches or commits',
     'Team insights: who committed what, and when',
-    'Side-by-side comparison of two commits',
+    'A tap-through Story of the repository’s highlights, with a card to share',
   ],
 }
 

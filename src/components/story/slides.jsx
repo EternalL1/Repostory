@@ -6,7 +6,7 @@ import { clock12, clock12Of, fileLabels, fmt, isSolo, MONTHS, persona, summaryLa
 import { Identicon, LANGUAGE_COLORS, STORY_LANES } from './art'
 import CardPicker from './CardPicker'
 import CalendarGrid, { GREENS } from './CalendarGrid'
-import { StoryHold, StoryPaused } from './context'
+import { SlideHeading, StoryHold, StoryPaused } from './context'
 import { Biome } from './biomes'
 import { Mascot, MASCOTS, PixelFlame, PixelLog, PixelPage, PixelSky, PixelTrophy } from './pixelArt'
 
@@ -47,11 +47,14 @@ const Center = ({ children, className = '' }) => (
     {children}
   </div>
 )
-const Headline = ({ children, delay = 0, size = 8.4, className = '' }) => (
-  <h2 className={`story-rise m-0 font-extrabold text-balance ${className}`} style={{ ...d(delay), fontSize: u(size), lineHeight: 1.08, letterSpacing: '-0.025em' }}>
-    {children}
-  </h2>
-)
+const Headline = ({ children, delay = 0, size = 8.4, className = '' }) => {
+  const H = useContext(SlideHeading)
+  return (
+    <H className={`story-rise m-0 font-extrabold text-balance ${className}`} style={{ ...d(delay), fontSize: u(size), lineHeight: 1.08, letterSpacing: '-0.025em' }}>
+      {children}
+    </H>
+  )
+}
 // A plate in the card's own color behind text: invisible against the card, but backdrop pixels stop at the words
 const halo = (bg) => ({ background: bg, padding: `${u(1.2)} ${u(2.4)}`, borderRadius: u(2), position: 'relative' })
 const Sub = ({ children, delay = 400, className = '', bg = null }) => (
@@ -72,6 +75,7 @@ const firstName = (n) => n.split(' ')[0]
 const pct = (x) => (x < 0.01 && x > 0 ? '<1' : Math.round(x * 100))
 
 function Intro({ s }) {
+  const H = useContext(SlideHeading)
   return (
     <div className="relative flex h-full flex-col justify-end" style={{ padding: `0 ${u(9)} ${u(22)}` }}>
       <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[62%]" style={{ background: 'linear-gradient(transparent, #0b0d12 38%)' }} />
@@ -79,11 +83,11 @@ function Intro({ s }) {
         <PixelLogo size={18} />
         <span className="truncate opacity-80">{s.name}</span>
       </div>
-      <h2 className="story-rise relative m-0 font-extrabold" style={{ ...d(250), fontSize: u(15), lineHeight: 0.92, letterSpacing: '-0.045em', marginTop: u(4) }}>
+      <H className="story-rise relative m-0 font-extrabold" style={{ ...d(250), fontSize: u(15), lineHeight: 0.92, letterSpacing: '-0.045em', marginTop: u(4) }}>
         {isSolo(s) ? 'Your story' : 'The story'}
         <br />
         so far
-      </h2>
+      </H>
       <p className="story-rise relative m-0 font-medium opacity-80" style={{ ...d(500), fontSize: u(4.2), marginTop: u(4) }}>
         {s.range}
       </p>
@@ -379,6 +383,7 @@ function useTimeLapse(to, ms = 1700, delay = 600) {
 function When({ s }) {
   const [{ t, landed }, setT] = useTimeLapse(s.peakHour)
   const hold = useContext(StoryHold)
+  const H = useContext(SlideHeading)
   const bars = useRef(null)
   const hour = Math.min(23, Math.floor(t))
   const awake = persona(hour).name
@@ -413,13 +418,13 @@ function When({ s }) {
           <span style={{ fontSize: '0.4em', marginLeft: '0.2em', letterSpacing: 0 }}>{hour < 12 ? 'AM' : 'PM'}</span>
         </div>
         <div className="story-reveal" data-on={landed || undefined} style={{ marginTop: u(2) }}>
-          <h2 className="m-0 font-extrabold text-balance" style={{ fontSize: u(5.6), lineHeight: 1.15 }}>
+          <H className="m-0 font-extrabold text-balance" style={{ fontSize: u(5.6), lineHeight: 1.15 }}>
             {isSolo(s) ? 'You’re a' : 'This team is a'}{' '}
             {/* a sticker in the type's color: its own dark text reads on any sky (the color alone did not by day) */}
             <span className="whitespace-nowrap" style={{ background: accent, color: '#1a1028', padding: `0 ${u(1.6)}`, borderRadius: u(1.2) }}>
               {s.persona.name}
             </span>
-          </h2>
+          </H>
           <p className="m-0 font-medium text-balance" style={{ fontSize: u(3.6), lineHeight: 1.35, marginTop: u(1.5), opacity: 0.85 }}>
             {atPeak ? `Most commits landed on ${s.peakWeekday} around ${clock12(s.peakHour)}. ${s.persona.line}` : `${fmt(s.hours[hour])} ${s.hours[hour] === 1 ? 'commit' : 'commits'} at ${clock12(hour)}.`}
           </p>

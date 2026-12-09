@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import '../components/story/story.css'
 import { Backdrop } from '../components/story/art'
+import { SlideHeading } from '../components/story/context'
 import { slidesFor } from '../components/story/slides'
 import { buildModel, GIT_LOG_FILE_COMMAND, LOG_FILE } from '../lib/git'
 import { SAMPLES } from '../lib/samples'
@@ -15,8 +16,8 @@ import { DEFAULT_CARD } from '../lib/storyImage'
 let introPlayed = false
 
 // a question, not a claim: the answer is one paste away. The commit line climbs under the last word
-const HEADLINE = ['What’s', 'the', 'story', 'behind', 'your', 'repository?']
-const MARKED = 'repository?'
+const HEADLINE = ['Explore', 'the', 'history', 'of', 'your', 'Git', 'repository']
+const MARKED = 'repository'
 const WORD_STEP = 70 // ms between words
 
 /**
@@ -416,7 +417,10 @@ function CardFan({ intro, stats, cover, onPlay }) {
               }}
             >
               {backdrop && <Backdrop {...backdrop} />}
-              <Render s={stats} theme={theme} />
+              {/* previews, inside a button: their titles are text, not headings */}
+              <SlideHeading.Provider value="p">
+                <Render s={stats} theme={theme} />
+              </SlideHeading.Provider>
             </span>
           )
         })}
@@ -430,6 +434,53 @@ function CardFan({ intro, stats, cover, onPlay }) {
  * Nothing to browse until a repository is in, so the first thing you explore is your own. A demo and the git log
  * route for private repositories sit one click away.
  */
+/** What a loaded repository opens into, below the fold: one line per tab, in the lane colors the app uses for them. */
+const FEATURES = [
+  {
+    title: 'Commit graph',
+    color: 'var(--color-lane-0)',
+    text: 'Every commit, branch, merge and tag in one scrollable graph. Filter by author, find the longest chain of work.',
+  },
+  {
+    title: 'Branch comparison',
+    color: 'var(--color-branch-b)',
+    text: 'Put two branches side by side: where they split, what each has that the other doesn’t, and who wrote it.',
+  },
+  {
+    title: 'Team insights',
+    color: 'var(--color-lane-1)',
+    text: 'Who commits, on which days and at what hours, and the files that change most often.',
+  },
+  {
+    title: 'A Story of the highlights',
+    color: 'var(--color-story-b)',
+    text: 'The biggest day, the longest streak and the top contributors as tap-through slides, with a card to share.',
+  },
+]
+
+function Features() {
+  return (
+    <section aria-labelledby="featuresTitle" className="mx-auto max-w-[1240px] px-4 pb-20 sm:px-8">
+      <div className="border-t border-line pt-10">
+        <h2 id="featuresTitle" className="m-0 text-xl font-semibold tracking-[-0.01em]">
+          What you can see in a Git repository
+        </h2>
+        <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+          {FEATURES.map((f) => (
+            <div key={f.title}>
+              <h3 className="m-0 flex items-center gap-2 text-sm font-semibold">
+                <span aria-hidden="true" className="size-2 flex-none rounded-full" style={{ background: f.color }} />
+                {f.title}
+              </h3>
+              <p className="m-0 mt-1.5 text-sm leading-relaxed text-soft text-pretty">{f.text}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export default function LoadPage({ error, onLoad, onWatchDemo }) {
   const [privateRepo, setPrivateRepo] = useState(false)
   // the demo plays right here, over the landing, and closing it comes back here: it's a look, not a load, so it
@@ -483,8 +534,8 @@ export default function LoadPage({ error, onLoad, onWatchDemo }) {
               ))}
             </h1>
             <p {...rise(360)} className={`m-0 mt-4 max-w-[34rem] text-lg leading-relaxed text-soft text-pretty ${riseClass}`}>
-              Paste a GitHub link. Repostory reads its history and plays it back as a Story: the biggest day, the longest streak, who
-              carried it. Then you get a card to share.
+              Paste a GitHub link. Repostory maps every commit and branch into a graph, shows who worked on what and when, and
+              plays the highlights back as a Story with a card to share.
             </p>
           </div>
 
@@ -508,7 +559,11 @@ export default function LoadPage({ error, onLoad, onWatchDemo }) {
             {/* unfolds as its contents rise into frame, and folds away the same way; inert while closed */}
             <div ref={panel} id="privateRepo" className="land-unfold" data-open={privateRepo || undefined} inert={!privateRepo}>
               <div>
-                <section aria-label="Load a git log file" className="mt-3 rounded-xl border border-line bg-panel p-4 sm:p-5">
+                <section aria-labelledby="privateRepoTitle" className="mt-3 rounded-xl border border-line bg-panel p-4 sm:p-5">
+                  {/* the toggle above already says it on screen; the heading gives the steps (h3) their parent */}
+                  <h2 id="privateRepoTitle" className="sr-only">
+                    Load a private repository from a git log file
+                  </h2>
                   <LogLoader error={error} onLoad={onLoad} />
                 </section>
               </div>
@@ -519,6 +574,8 @@ export default function LoadPage({ error, onLoad, onWatchDemo }) {
         <CardFan intro={intro} stats={demoStats} cover={fanCard} onPlay={() => playDemo(fanCard.current)} />
         {demo && <StoryPlayer stats={demoStats} origin={demoFrom} card={demoCard} onCard={setDemoCard} onClose={() => setDemo(false)} />}
       </main>
+
+      <Features />
     </div>
   )
 }
