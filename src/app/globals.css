@@ -214,11 +214,11 @@ body {
   }
 }
 
-/* Landing features: once they scroll into view the rule draws across (ease-in-out: it travels on screen), then the
-   heading and columns rise in turn (--d). A transition, from the hidden state Features arms below the fold */
+/* Landing features: once in view (data-in) the rule is revealed left to right, then the heading and columns rise in
+   turn (--d), the same 10px as the hero's opening. All entrances, so all ease-out. Transitions, from the hidden state
+   Features arms below the fold. Stacked on a phone, each part rises on its own as it arrives, without the stagger */
 .feat-rule {
-  transform-origin: 0 50%;
-  transition: transform 900ms var(--ease-in-out-strong);
+  transition: clip-path 600ms var(--ease-out-strong);
 }
 .feat-rise {
   transition:
@@ -226,17 +226,24 @@ body {
     transform 600ms var(--ease-out-strong);
   transition-delay: var(--d, 0ms);
 }
-[data-reveal="armed"] .feat-rule {
-  transform: scaleX(0);
+@media (max-width: 639.98px) {
+  .feat-rise {
+    transition-delay: 0ms;
+  }
 }
-[data-reveal="armed"] .feat-rise {
+[data-reveal="armed"] .feat-rule:not([data-in]) {
+  clip-path: inset(0 100% 0 0);
+}
+[data-reveal="armed"] .feat-rise:not([data-in]) {
   opacity: 0;
-  transform: translateY(16px);
+  transform: translateY(10px);
 }
 @media (prefers-reduced-motion: reduce) {
   /* nothing travels: the rule is simply there, the text fades in place (theme.css zeroes the rest) */
-  [data-reveal="armed"] .feat-rule,
-  [data-reveal="armed"] .feat-rise {
+  [data-reveal="armed"] .feat-rule:not([data-in]) {
+    clip-path: none;
+  }
+  [data-reveal="armed"] .feat-rise:not([data-in]) {
     transform: none;
   }
   .feat-rise {
