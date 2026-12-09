@@ -1,6 +1,6 @@
 # Repostory
 
-**Discover the story behind your repository through its Git history.**
+**Visualize your Git repository’s history: a commit graph, branch comparison, contributor insights and a Story to share.**
 
 Repostory is a web app that turns any Git repository into a graph and a shareable "Wrapped"-style Story.
 

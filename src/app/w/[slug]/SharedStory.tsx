@@ -50,7 +50,7 @@ export default function SharedStory({ slug, snapshot, expiresAt }: { slug: strin
       </header>
       {state.status === 'deleted' ? (
         <main className="mx-auto max-w-5xl px-4 py-16 sm:px-8">
-          <h1 className="m-0 text-2xl font-semibold">Link deleted</h1>
+          <h1 className="type-display m-0 text-3xl">Link deleted</h1>
           <p className="m-0 mt-2 text-soft">This Story is gone from the server, and the link no longer opens.</p>
           <a href="/" className="mt-6 inline-block text-accent">Make a new Story</a>
         </main>

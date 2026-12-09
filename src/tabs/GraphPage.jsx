@@ -219,7 +219,7 @@ export default function GraphPage({ model, selected, onSelect, onSetCompare }) {
         aria-label="Branches and tags"
         className={`hidden flex-col overflow-y-auto border-r border-line py-4 transition-[visibility] duration-200 lg:flex ${folded(rail.open)}`}
       >
-        <h2 className="m-0 mb-1 px-4 text-xs font-medium text-muted">Branches</h2>
+        <h2 className="type-eyebrow m-0 mb-1.5 px-4 text-muted">Branches</h2>
         <ul className="m-0 list-none p-0">
           {model.branches.map((b) => (
             <RailItem
@@ -243,7 +243,7 @@ export default function GraphPage({ model, selected, onSelect, onSetCompare }) {
         </ul>
         {model.tags.length > 0 && (
           <>
-            <h2 className="m-0 mb-1 mt-5 px-4 text-xs font-medium text-muted">Tags</h2>
+            <h2 className="type-eyebrow m-0 mb-1.5 mt-5 px-4 text-muted">Tags</h2>
             <ul className="m-0 list-none p-0">
               {model.tags.map((t) => (
                 <RailItem key={t.name} active={selected === t.hash} onClick={() => go(t.hash)} mark={laneMark(COL.mergeBase)}>
@@ -341,7 +341,7 @@ export default function GraphPage({ model, selected, onSelect, onSetCompare }) {
 
         <div className="overflow-auto lg:min-h-0 lg:flex-1">
           <div
-            className="sticky top-0 z-[2] flex h-8 min-w-[640px] items-center gap-3 border-b border-line bg-panel/90 pr-4 text-xs text-muted backdrop-blur max-md:hidden"
+            className="type-eyebrow sticky top-0 z-[2] flex h-8 min-w-[640px] items-center gap-3 border-b border-line bg-panel/90 pr-4 text-muted backdrop-blur max-md:hidden"
             style={{ paddingLeft: graphWidth(model) }}
           >
             <span className="w-[60px]">Hash</span>

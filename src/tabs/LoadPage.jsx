@@ -571,7 +571,7 @@ function RevealSection({ id, title, first = false, children }) {
     >
       <div aria-hidden="true" className="reveal-rule h-px bg-line" />
       <div className="pt-10">
-        <h2 ref={heading} id={id} className="reveal-rise m-0 text-xl font-semibold tracking-[-0.01em]" style={riseAt(RISE.heading)}>
+        <h2 ref={heading} id={id} className="reveal-rise type-display m-0 text-2xl" style={riseAt(RISE.heading)}>
           {title}
         </h2>
         {children}
@@ -608,7 +608,7 @@ function MoreAbout() {
               {/* side by side, a line runs from each step's number toward the next and draws once the step is up, so
                   the three read as a sequence (reveal-step-line) */}
               <div aria-hidden="true" className="flex items-center gap-3">
-                <span className="font-mono text-xs tabular-nums text-muted">{String(i + 1).padStart(2, '0')}</span>
+                <span className="type-eyebrow tabular-nums text-muted">{String(i + 1).padStart(2, '0')}</span>
                 {i < STEPS.length - 1 && <span className="reveal-step-line hidden h-px flex-1 bg-line-strong sm:block" />}
               </div>
               <h3 className="m-0 mt-1 text-sm font-semibold">{step.title}</h3>
@@ -676,7 +676,7 @@ export default function LoadPage({ error, onLoad, onWatchDemo }) {
       <main className="mx-auto grid max-w-[1240px] grid-cols-1 items-start gap-x-12 gap-y-12 px-4 pb-16 pt-12 sm:px-8 sm:pt-20 lg:min-h-[calc(100svh-var(--header-h,53px))] lg:grid-cols-[minmax(0,1fr)_auto] lg:pt-24">
         <div className="flex min-w-0 flex-col gap-8">
           <div>
-            <h1 className="m-0 pb-4 text-[clamp(2.25rem,5.5vw,3.25rem)] font-semibold leading-[1.05] tracking-[-0.025em] text-balance">
+            <h1 className="type-display m-0 pb-4 text-[clamp(2.25rem,5.5vw,3.25rem)] leading-[1.05] tracking-[-0.03em] text-balance">
               {HEADLINE.map((w, i) => (
                 <span key={w}>
                   <span {...rise(i * WORD_STEP)} className={`${w === MARKED ? 'relative inline-block' : ''} ${intro ? 'land-word' : ''}`}>
