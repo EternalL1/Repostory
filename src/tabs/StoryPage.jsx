@@ -529,7 +529,7 @@ export function StoryView({ stats, shared = false, autoPlay = false, people = nu
     <main className="mx-auto grid max-w-5xl items-center gap-10 px-4 py-10 sm:px-8 md:grid-cols-[1fr_auto] md:py-16">
       <div className="min-w-0">
         <p className="m-0 font-mono text-xs text-muted">{stats.range}</p>
-        <h1 className="m-0 mt-2 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
+        <h1 className="type-display m-0 mt-2 text-3xl leading-tight sm:text-4xl">
           The story of <span className="font-mono text-[0.85em]">{stats.name}</span>
         </h1>
         <p className="m-0 mt-3 max-w-md text-base text-soft">

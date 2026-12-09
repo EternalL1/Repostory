@@ -44,7 +44,7 @@ function SideCard({ id, label, color, value, options, onChange, summary, name })
         </select>
       </span>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="text-2xl font-semibold tabular-nums leading-none" style={{ color }}>
+        <span className="type-display text-3xl tabular-nums leading-none" style={{ color }}>
           {summary.count.toLocaleString('en-US')}
         </span>
         <span className="text-sm text-soft">{summary.count === 1 ? 'commit' : 'commits'} only here</span>
@@ -167,7 +167,7 @@ function SplitCard({ base, nameA, nameB, nB, relation }) {
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-line bg-panel p-4 sm:flex-row sm:items-start sm:gap-8">
       <div className="min-w-0 flex-1">
-        <p className="m-0 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.08em] text-muted">
+        <p className="type-eyebrow m-0 flex items-center gap-2 text-muted">
           <span className="size-2.5 flex-none rounded-full border-2 border-dashed" style={{ borderColor: COL.mergeBase }} />
           {relation === 'diverged' ? 'Split here' : 'Shared up to here'}
         </p>
@@ -334,7 +334,7 @@ export default function ComparePage({ model, comparison: pick, onChange }) {
           <SideCard id="branchB" label="Branch B" color={COL.b} value={pick.b} options={options} onChange={(b) => onChange({ ...pick, b })} summary={sumB} name={nameB} />
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3">
-          <h1 className="m-0 min-w-0 text-xl font-semibold leading-tight">{headline}</h1>
+          <h1 className="type-display m-0 min-w-0 text-2xl leading-tight">{headline}</h1>
           <Segmented options={VIEWS} value={view} onChange={setView} label="View" className="ml-auto" />
         </div>
       </div>

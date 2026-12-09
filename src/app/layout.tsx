@@ -1,13 +1,7 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
-// Bundled fonts (GitHub's open-source Mona Sans + Monaspace Neon, OFL): same look on every OS, served locally
-import '@fontsource-variable/mona-sans'
-import '@fontsource/monaspace-neon/400.css'
-import '@fontsource/monaspace-neon/500.css'
-// bold mono is used by the When clock, the coder card and the calendar's dates: real weights, not faux bold
-import '@fontsource/monaspace-neon/700.css'
-import '@fontsource/monaspace-neon/800.css'
 import './globals.css'
+import { fontVariables } from './fonts'
 import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from '../lib/site'
 
 export const metadata: Metadata = {
@@ -38,7 +32,7 @@ const themeScript = `try{const t=localStorage.getItem('repograph.theme');if(t===
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // the theme script sets data-theme before React hydrates
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={fontVariables} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

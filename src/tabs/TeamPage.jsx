@@ -9,7 +9,7 @@ import { PixelBolt, PixelCalendar, PixelFire } from '../components/pixel'
 function DayFigure({ value, label, icon = null }) {
   return (
     <div className="min-w-0">
-      <div className="flex items-center gap-2 whitespace-nowrap text-xl font-semibold leading-tight tabular-nums sm:text-2xl">
+      <div className="flex items-center gap-2 whitespace-nowrap type-display text-2xl leading-tight tabular-nums sm:text-3xl">
         {icon}
         {value}
       </div>
@@ -24,7 +24,7 @@ function Section({ title, note, aside, children }) {
     <section className="min-w-0 border-t border-line pt-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="m-0 text-base font-semibold">{title}</h2>
+          <h2 className="type-display m-0 text-base">{title}</h2>
           {note && <p className="m-0 mt-0.5 text-sm text-soft">{note}</p>}
         </div>
         {aside}
@@ -69,7 +69,7 @@ export default function TeamPage({ model }) {
         <p className="m-0 mb-3 text-xs text-muted">
           {model.name} · {formatDate(model.firstDate)} – {formatDate(model.lastDate, { year: true })} · all branches
         </p>
-        <h1 className="m-0 text-2xl font-semibold leading-tight">
+        <h1 className="type-display m-0 text-3xl leading-tight">
           {team.authors.length} {team.authors.length === 1 ? 'person' : 'people'}, {total} commits.{' '}
           <span className="text-muted">
             {team.topTwo.length === 2

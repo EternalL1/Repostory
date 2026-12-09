@@ -262,7 +262,7 @@ export default function Header({ tab, onTab, model }) {
     <header ref={ref} className="material sticky top-0 z-30 border-b border-line">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-2.5 sm:px-8">
         {landing ? (
-          <div className="flex items-center gap-2 text-base font-semibold">
+          <div className="type-display flex items-center gap-2 text-base">
             <Logo />
             Repostory
           </div>
@@ -277,7 +277,7 @@ export default function Header({ tab, onTab, model }) {
             }}
             aria-label="Repostory: load another repository"
             title="Load another repository"
-            className="press flex items-center gap-2 rounded-lg text-base font-semibold text-fg no-underline"
+            className="press type-display flex items-center gap-2 rounded-lg text-base text-fg no-underline"
           >
             <Logo />
             Repostory
