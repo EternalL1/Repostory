@@ -231,6 +231,30 @@ body {
     transition-delay: 0ms;
   }
 }
+/* inside a risen item, after it lands (its --d plus a beat): a feature's color dot pops in like a commit on the graph
+   (from 0.5, as the hero's commits do, never from nothing); a step's line draws toward the next step */
+.reveal-dot {
+  transition:
+    opacity 300ms var(--ease-out-strong),
+    transform 300ms var(--ease-out-strong);
+  transition-delay: calc(var(--d, 0ms) + 200ms);
+}
+.reveal-step-line {
+  transition: clip-path 500ms var(--ease-out-strong);
+  transition-delay: calc(var(--d, 0ms) + 300ms);
+}
+@media (max-width: 639.98px) {
+  .reveal-dot {
+    transition-delay: 200ms;
+  }
+}
+[data-reveal="armed"] .reveal-rise:not([data-in]) .reveal-dot {
+  opacity: 0;
+  transform: scale(0.5);
+}
+[data-reveal="armed"] .reveal-rise:not([data-in]) .reveal-step-line {
+  clip-path: inset(0 100% 0 0);
+}
 [data-reveal="armed"] .reveal-rule:not([data-in]) {
   clip-path: inset(0 100% 0 0);
 }
@@ -245,6 +269,14 @@ body {
   }
   [data-reveal="armed"] .reveal-rise:not([data-in]) {
     transform: none;
+  }
+  /* the dot and the line are simply there; they come in with their item's fade */
+  [data-reveal="armed"] .reveal-rise:not([data-in]) .reveal-dot {
+    opacity: 1;
+    transform: none;
+  }
+  [data-reveal="armed"] .reveal-rise:not([data-in]) .reveal-step-line {
+    clip-path: none;
   }
   .reveal-rise {
     transition: opacity 300ms var(--ease-out-strong);

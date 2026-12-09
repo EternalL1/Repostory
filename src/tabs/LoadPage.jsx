@@ -587,7 +587,8 @@ function MoreAbout() {
           {FEATURES.map((f, i) => (
             <div key={f.title} className="reveal-rise" style={itemRise(i)}>
               <h3 className="m-0 flex items-center gap-2 text-sm font-semibold">
-                <span aria-hidden="true" className="size-2 flex-none rounded-full" style={{ background: f.color }} />
+                {/* each tab's lane color lands like a commit on the graph once its column is up (reveal-dot) */}
+                <span aria-hidden="true" className="reveal-dot size-2 flex-none rounded-full" style={{ background: f.color }} />
                 {f.title}
               </h3>
               <p className={itemText}>{f.text}</p>
@@ -600,9 +601,12 @@ function MoreAbout() {
         <ol className="m-0 mt-6 grid list-none grid-cols-1 gap-x-8 gap-y-6 p-0 sm:grid-cols-3">
           {STEPS.map((step, i) => (
             <li key={step.title} className="reveal-rise" style={itemRise(i)}>
-              <span aria-hidden="true" className="font-mono text-xs tabular-nums text-muted">
-                {String(i + 1).padStart(2, '0')}
-              </span>
+              {/* side by side, a line runs from each step's number toward the next and draws once the step is up, so
+                  the three read as a sequence (reveal-step-line) */}
+              <div aria-hidden="true" className="flex items-center gap-3">
+                <span className="font-mono text-xs tabular-nums text-muted">{String(i + 1).padStart(2, '0')}</span>
+                {i < STEPS.length - 1 && <span className="reveal-step-line hidden h-px flex-1 bg-line-strong sm:block" />}
+              </div>
               <h3 className="m-0 mt-1 text-sm font-semibold">{step.title}</h3>
               <p className={itemText}>{step.text}</p>
             </li>
