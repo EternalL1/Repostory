@@ -464,34 +464,45 @@ const FEATURE_RISE = { heading: 120, items: [240, 300, 350, 390] }
 
 /**
  * Below the fold, it rises in the first time it scrolls into view. It's hidden only once JavaScript has armed it, and
- * only if it starts off screen: the server HTML, crawlers and a page reloaded mid-scroll all get it as is.
+ * only if its heading starts off screen (the section's own top sits right on the fold on a desktop, so it's no
+ * guide): the server HTML, crawlers and a page reloaded mid-scroll all get it as is. Side by side (sm and up) the
+ * parts rise together, staggered; stacked on a phone each one rises as it reaches the eye, or the lower columns would
+ * finish off screen.
  */
 function Features() {
   const root = useRef(null)
-  const [reveal, setReveal] = useState(null)
+  const heading = useRef(null)
+  const [armed, setArmed] = useState(false)
   useEffect(() => {
-    const el = root.current
-    if (!el || el.getBoundingClientRect().top < window.innerHeight) return
-    setReveal('armed')
+    if (!heading.current || heading.current.getBoundingClientRect().top < window.innerHeight) return
+    setArmed(true)
+    const parts = [...root.current.querySelectorAll('.feat-rule, .feat-rise')]
+    const show = (el) => el.setAttribute('data-in', '')
+    const together = window.matchMedia('(min-width: 640px)').matches
     // a little past the fold, so the rise happens where the eye is, not at the very bottom edge
     const seen = new IntersectionObserver(
-      ([e]) => {
-        if (!e.isIntersecting) return
-        setReveal('in')
-        seen.disconnect()
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue
+          if (together) parts.forEach(show)
+          else show(e.target)
+          seen.unobserve(e.target)
+        }
+        if (together) seen.disconnect()
       },
       { rootMargin: '0px 0px -15% 0px' },
     )
-    seen.observe(el)
+    if (together) seen.observe(heading.current)
+    else parts.forEach((el) => seen.observe(el))
     return () => seen.disconnect()
   }, [])
   const at = (ms) => ({ '--d': `${ms}ms` })
 
   return (
-    <section ref={root} data-reveal={reveal ?? undefined} aria-labelledby="featuresTitle" className="mx-auto max-w-[1240px] px-4 pb-24 pt-8 sm:px-8 sm:pt-16">
+    <section ref={root} data-reveal={armed ? 'armed' : undefined} aria-labelledby="featuresTitle" className="mx-auto max-w-[1240px] px-4 pb-24 pt-8 sm:px-8 sm:pt-16">
       <div aria-hidden="true" className="feat-rule h-px bg-line" />
       <div className="pt-10">
-        <h2 id="featuresTitle" className="feat-rise m-0 text-xl font-semibold tracking-[-0.01em]" style={at(FEATURE_RISE.heading)}>
+        <h2 ref={heading} id="featuresTitle" className="feat-rise m-0 text-xl font-semibold tracking-[-0.01em]" style={at(FEATURE_RISE.heading)}>
           What you can see in a Git repository
         </h2>
         <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -549,8 +560,9 @@ export default function LoadPage({ error, onLoad, onWatchDemo }) {
   return (
     // the card fan's glow spills past the column; it's clipped at the window's edge, not the column's
     <div className="overflow-x-clip">
-      {/* on a desktop the hero fills the window under the header (57px), so the features start just below the fold */}
-      <main className="mx-auto grid max-w-[1240px] grid-cols-1 items-start gap-x-12 gap-y-12 px-4 pb-16 pt-12 sm:px-8 sm:pt-20 lg:min-h-[calc(100svh-57px)] lg:grid-cols-[minmax(0,1fr)_auto] lg:pt-24">
+      {/* on a desktop the hero fills the window under the header (--header-h, published by Header), so the features
+          start just below the fold */}
+      <main className="mx-auto grid max-w-[1240px] grid-cols-1 items-start gap-x-12 gap-y-12 px-4 pb-16 pt-12 sm:px-8 sm:pt-20 lg:min-h-[calc(100svh-var(--header-h,53px))] lg:grid-cols-[minmax(0,1fr)_auto] lg:pt-24">
         <div className="flex min-w-0 flex-col gap-8">
           <div>
             <h1 className="m-0 pb-4 text-[clamp(2.25rem,5.5vw,3.25rem)] font-semibold leading-[1.05] tracking-[-0.025em] text-balance">
