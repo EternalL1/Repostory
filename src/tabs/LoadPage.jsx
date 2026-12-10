@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import '../components/story/story.css'
 import { Backdrop } from '../components/story/art'
-import { Mascot, MASCOTS } from '../components/story/pixelArt'
+import { Mascot } from '../components/story/pixelArt'
 import { SlideHeading } from '../components/story/context'
 import { slidesFor } from '../components/story/slides'
 import { buildModel, GIT_LOG_FILE_COMMAND, LOG_FILE } from '../lib/git'
@@ -478,13 +478,16 @@ const STEPS = [
   {
     title: 'Share the Story',
     text: 'The highlights play back as tap-through slides. Save the last card as an image, or make a link to send.',
-    mascots: true,
   },
 ]
 
-/** The coder card's five personas, one per time of day, in the order a day runs */
-const PERSONAS = Object.keys(MASCOTS)
-const MASCOT_STAGGER = 60
+/** The coder card's creatures, playing hide-and-seek behind the sections' rules: where each hides along its rule
+ *  (from the left), and how long its own sneak cycle runs, so they never duck at the same moment */
+const HIDING = {
+  featuresTitle: [{ name: 'Night Owl', at: '86%', cycle: 11000 }],
+  howTitle: [{ name: 'Early Bird', at: '22%', cycle: 13000 }],
+  questionsTitle: [{ name: 'Evening Hacker', at: '64%', cycle: 9500 }],
+}
 
 /** What people ask before they paste anything. Every answer is checked against the app (the limits come from
  *  lib/github.ts; the share lifetime is db/shares.ts's SHARE_TTL_DAYS): keep them true when those change. */
@@ -543,7 +546,7 @@ function RevealSection({ id, title, first = false, children }) {
   useEffect(() => {
     if (!heading.current || heading.current.getBoundingClientRect().top < window.innerHeight) return
     setArmed(true)
-    const parts = [...root.current.querySelectorAll('.reveal-rule, .reveal-rise')]
+    const parts = [...root.current.querySelectorAll('.reveal-rule, .reveal-rise, .peek')]
     const show = (el) => el.setAttribute('data-in', '')
     const together = window.matchMedia('(min-width: 640px)').matches
     // a little past the fold, so the rise happens where the eye is, not at the very bottom edge
@@ -575,7 +578,10 @@ function RevealSection({ id, title, first = false, children }) {
       aria-labelledby={id}
       className={`mx-auto max-w-[1240px] px-4 pb-20 sm:px-8 ${first ? 'pt-8 sm:pt-16' : ''}`}
     >
-      <div aria-hidden="true" className="reveal-rule h-px bg-line" />
+      <div className="relative">
+        <div aria-hidden="true" className="reveal-rule h-px bg-line" />
+        {HIDING[id]?.map((m, i) => <Peek key={m.name} {...m} order={i} />)}
+      </div>
       <div className="pt-10">
         <h2 ref={heading} id={id} className="reveal-rise type-display m-0 text-2xl" style={riseAt(RISE.heading)}>
           {title}
@@ -587,6 +593,42 @@ function RevealSection({ id, title, first = false, children }) {
 }
 
 const itemText = 'm-0 mt-1.5 text-sm leading-relaxed text-soft text-pretty'
+
+/**
+ * A mascot hiding behind a section's rule, its head over the line. It peeks up once the rule has drawn (peek-rise),
+ * now and then ducks and comes back on its own beat (peek-sneak), and when you catch it (hover, or a tap on a
+ * phone) it ducks at once and sneaks back up a moment later (peek-duck). Three wrappers, so the three motions add up
+ * instead of fighting over one transform. Decoration only: hidden from screen readers, never over any text.
+ */
+function Peek({ name, at, cycle, order }) {
+  const [caught, setCaught] = useState(false)
+  const timer = useRef(0)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const tap = (e) => {
+    if (e.pointerType === 'mouse') return // the mouse has :hover
+    setCaught(true)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setCaught(false), 1400)
+  }
+  return (
+    <span
+      aria-hidden="true"
+      title={name}
+      className="peek"
+      data-caught={caught || undefined}
+      onPointerDown={tap}
+      style={{ left: at, '--o': `${order * 180}ms`, '--cycle': `${cycle}ms`, '--sneak-at': `${-cycle * 0.37 * (order + 1)}ms` }}
+    >
+      <span className="peek-rise">
+        <span className="peek-duck">
+          <span className="peek-sneak">
+            <Mascot name={name} size="100%" />
+          </span>
+        </span>
+      </span>
+    </span>
+  )
+}
 
 /** Below the hero, in reading order: what you can see, how it works, then the questions people ask first. */
 function MoreAbout() {
@@ -619,21 +661,6 @@ function MoreAbout() {
               </div>
               <h3 className="m-0 mt-1 text-base font-semibold">{step.title}</h3>
               <p className={itemText}>{step.text}</p>
-              {/* what the Story gives you: the five personas its coder card picks from, landing one after another once
-                  the step is up (reveal-mascot), then each keeps its own small idle */}
-              {step.mascots && (
-                <figure className="m-0 mt-4">
-                  <ul className="m-0 grid max-w-[18rem] list-none grid-cols-5 gap-2 p-0">
-                    {PERSONAS.map((name, m) => (
-                      <li key={name} title={name} className="reveal-mascot" style={{ '--m': `${m * MASCOT_STAGGER}ms` }}>
-                        <Mascot name={name} size="100%" />
-                        <span className="sr-only">{name}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <figcaption className="mt-2 text-xs text-muted">Which one is your team? The coder card picks.</figcaption>
-                </figure>
-              )}
             </li>
           ))}
         </ol>
