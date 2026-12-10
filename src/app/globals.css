@@ -248,15 +248,16 @@ body {
     transition-delay: 200ms;
   }
 }
-/* Hide-and-seek: the mascots hide behind the sections' rules (LoadPage's Peek). The box sits on the rule and clips at
-   it, so a mascot below the line is out of sight; peeking, the top 55% shows: ears, eyes, the top of a head */
+/* Hide-and-seek: the mascots hide behind the sections' rules (LoadPage's Peek). The box sits on the rule and clips
+   only below it, so a mascot under the line is out of sight while a paw or a heart can rise beside or above it.
+   --peek is how far below the line it sits when peeking */
 .peek {
   position: absolute;
   bottom: 0;
   width: 40px;
   aspect-ratio: 1;
   translate: -50% 0;
-  overflow: hidden;
+  clip-path: inset(-100% -100% 0 -100%);
 }
 @media (max-width: 639.98px) {
   .peek {
@@ -270,44 +271,65 @@ body {
 }
 /* up over the line once the rule has drawn, one after another (--o) */
 .peek-rise {
-  transform: translateY(45%);
+  transform: translateY(var(--peek, 45%));
   transition: transform 700ms var(--ease-out-strong);
   transition-delay: calc(450ms + var(--o, 0ms));
 }
 [data-reveal="armed"] .peek:not([data-in]) .peek-rise {
   transform: translateY(100%);
 }
-/* now and then it ducks and comes back, each on its own beat, so they never all go at once */
-@keyframes peek-sneak {
-  0%,
-  86%,
-  100% {
-    transform: none;
-    animation-timing-function: var(--ease-in-out-strong);
-  }
-  90%,
-  95% {
-    transform: translateY(60%);
-    animation-timing-function: var(--ease-in-out-strong);
-  }
-}
-.peek-sneak {
-  animation: peek-sneak var(--cycle, 12000ms) infinite;
-  animation-delay: var(--sneak-at, 0ms);
-}
-/* caught: down at once, back up slowly a moment later */
+/* sneaking to another spot: down out of sight quickly, back up slowly where it moved to */
 .peek-duck {
-  transition: transform 500ms var(--ease-out-strong) 700ms;
+  transition: transform 600ms var(--ease-out-strong);
 }
-.peek[data-caught] .peek-duck {
-  transform: translateY(70%);
-  transition: transform 160ms var(--ease-out-strong);
+.peek[data-ducked] .peek-duck {
+  transform: translateY(calc(100% - var(--peek, 45%)));
+  transition: transform 300ms var(--ease-in-out-strong);
 }
-@media (hover: hover) and (pointer: fine) {
-  .peek:hover .peek-duck {
-    transform: translateY(70%);
-    transition: transform 160ms var(--ease-out-strong);
-  }
+
+/* Emotes. The owl tilts its head side to side, pivoting on the line ("who?") */
+@keyframes peek-tilt {
+  0%, 100% { transform: none; }
+  20% { transform: rotate(-12deg); }
+  50% { transform: rotate(10deg); }
+  75% { transform: rotate(-5deg); }
+}
+.peek[data-emote="tilt"] .peek-body {
+  transform-origin: 50% calc(100% - var(--peek, 45%));
+  animation: peek-tilt 1000ms var(--ease-in-out-strong);
+}
+/* the cat's paw comes up from behind the line beside its head, waves three times and goes back down */
+@keyframes peek-wave {
+  0% { transform: translateY(100%); }
+  18% { transform: none; }
+  30% { transform: rotate(16deg); }
+  42% { transform: rotate(-10deg); }
+  54% { transform: rotate(16deg); }
+  66% { transform: rotate(-10deg); }
+  78% { transform: none; }
+  100% { transform: translateY(100%); }
+}
+.peek-paw {
+  position: absolute;
+  bottom: 0;
+  left: 88%;
+  width: 37.5%; /* 6 of the mascot's 16 pixels */
+  transform-origin: 50% 100%;
+  animation: peek-wave 1500ms var(--ease-in-out-strong) both;
+}
+/* a heart pops up over the bird, never from nothing, and floats off */
+@keyframes peek-heart {
+  0% { opacity: 0; transform: translateY(4px) scale(0.6); }
+  25% { opacity: 1; transform: none; }
+  70% { opacity: 1; transform: translateY(-4px); }
+  100% { opacity: 0; transform: translateY(-10px); }
+}
+.peek-heart {
+  position: absolute;
+  top: -6%;
+  left: 62%;
+  width: 43.75%; /* 7 of the mascot's 16 pixels */
+  animation: peek-heart 1200ms var(--ease-out-strong) both;
 }
 [data-reveal="armed"] .reveal-rise:not([data-in]) .reveal-dot {
   opacity: 0;
@@ -339,17 +361,9 @@ body {
   [data-reveal="armed"] .reveal-rise:not([data-in]) .reveal-step-line {
     clip-path: none;
   }
-  /* the mascots simply peek: no rising, sneaking or ducking (their idles hold still too) */
+  /* the mascots simply peek (Peek doesn't move them or emote; their idles hold still too) */
   [data-reveal="armed"] .peek:not([data-in]) .peek-rise {
-    transform: translateY(45%);
-  }
-  .peek-sneak {
-    animation: none;
-  }
-  .peek-duck,
-  .peek:hover .peek-duck,
-  .peek[data-caught] .peek-duck {
-    transform: none;
+    transform: translateY(var(--peek, 45%));
   }
   .reveal-rise {
     transition: opacity 300ms var(--ease-out-strong);
