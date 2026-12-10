@@ -481,12 +481,13 @@ const STEPS = [
   },
 ]
 
-/** The coder card's creatures, playing hide-and-seek behind the sections' rules: where each hides along its rule
- *  (from the left), and how long its own sneak cycle runs, so they never duck at the same moment */
+/** The coder card's creatures, playing hide-and-seek behind the sections' rules (Peek): the spots along its rule
+ *  each hides at (from the left), how far below the line it sits when peeking (the rest shows: the owl and the bird
+ *  to the eyes and beak, the cat its whole head), its emote, and its own beat, so they never move at once */
 const HIDING = {
-  featuresTitle: [{ name: 'Night Owl', at: '86%', cycle: 11000 }],
-  howTitle: [{ name: 'Early Bird', at: '22%', cycle: 13000 }],
-  questionsTitle: [{ name: 'Evening Hacker', at: '64%', cycle: 9500 }],
+  featuresTitle: [{ name: 'Night Owl', spots: ['86%', '58%', '30%'], peek: '45%', emote: 'tilt', cycle: 9000 }],
+  howTitle: [{ name: 'Early Bird', spots: ['22%', '50%', '80%'], peek: '45%', emote: 'heart', cycle: 10500 }],
+  questionsTitle: [{ name: 'Evening Hacker', spots: ['64%', '14%', '40%', '90%'], peek: '28%', emote: 'wave', cycle: 8000 }],
 }
 
 /** What people ask before they paste anything. Every answer is checked against the app (the limits come from
@@ -594,38 +595,104 @@ function RevealSection({ id, title, first = false, children }) {
 
 const itemText = 'm-0 mt-1.5 text-sm leading-relaxed text-soft text-pretty'
 
+/** A tiny pixel sprite that fills its box's width (Pixels, in components/pixel.jsx, takes a fixed size) */
+const Sprite = ({ map, colors }) => (
+  <svg viewBox={`0 0 ${map[0].length} ${map.length}`} shapeRendering="crispEdges" className="block h-auto w-full">
+    {map.flatMap((row, y) => [...row].map((ch, x) => (colors[ch] ? <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={colors[ch]} /> : null)))}
+  </svg>
+)
+// the cat's paw (its fur and outline, a pink pad) and the bird's heart, on the mascots' 16-pixel grid
+// the paw seen palm out: two toe beans over the big pad, then the wrist down to the line
+const PAW = ['.KKKK.', 'KGGGGK', 'KPGGPK', 'KGGGGK', 'KGPPGK', 'KGPPGK', 'KGGGGK', '.KGGK.', '.KGGK.']
+const PAW_COLORS = { K: '#1a1028', G: '#7c7a8c', P: '#ff7eb6' }
+const HEART = ['.RR.RR.', 'RRRRRRR', 'RRRRRRR', '.RRRRR.', '..RRR..', '...R...']
+const HEART_COLORS = { R: '#ff5c8a' }
+const EMOTE_MS = 1500 // the longest emote in globals.css (peek-wave)
+
 /**
- * A mascot hiding behind a section's rule, its head over the line. It peeks up once the rule has drawn (peek-rise),
- * now and then ducks and comes back on its own beat (peek-sneak), and when you catch it (hover, or a tap on a
- * phone) it ducks at once and sneaks back up a moment later (peek-duck). Three wrappers, so the three motions add up
- * instead of fighting over one transform. Decoration only: hidden from screen readers, never over any text.
+ * A mascot hiding behind a section's rule, its head over the line (how much shows is its own: the cat's whole head).
+ * It peeks up once the rule has drawn (peek-rise). Then it plays: every so often it either emotes or ducks under the
+ * line, slips along it out of sight and comes up at another spot. Find it (hover, or tap on a phone) and it emotes at
+ * you, then sneaks off to hide somewhere else. Decoration only: hidden from screen readers, never over any text, and
+ * with reduced motion it simply peeks where it is.
  */
-function Peek({ name, at, cycle, order }) {
-  const [caught, setCaught] = useState(false)
-  const timer = useRef(0)
-  useEffect(() => () => clearTimeout(timer.current), [])
-  const tap = (e) => {
-    if (e.pointerType === 'mouse') return // the mouse has :hover
-    setCaught(true)
-    clearTimeout(timer.current)
-    timer.current = setTimeout(() => setCaught(false), 1400)
+function Peek({ name, spots, peek, emote, cycle, order }) {
+  const [spot, setSpot] = useState(0)
+  const [ducked, setDucked] = useState(false)
+  const [emoting, setEmoting] = useState(0) // a count, so the same emote replays from its start
+  const busy = useRef(false)
+  const hovered = useRef(false)
+  const still = useRef(true)
+  const timers = useRef([])
+  const later = (ms, fn) => timers.current.push(setTimeout(fn, ms))
+
+  const relocate = () => {
+    busy.current = true
+    setDucked(true)
+    // out of sight under the line by now: move along it to any other spot, then come back up there
+    later(420, () => setSpot((s) => (s + 1 + Math.floor(Math.random() * (spots.length - 1))) % spots.length))
+    later(520, () => setDucked(false))
+    later(1300, () => (busy.current = false))
+  }
+  const emoteThen = (next) => {
+    busy.current = true
+    setEmoting((n) => n + 1)
+    later(EMOTE_MS, () => {
+      setEmoting(0)
+      busy.current = false
+      next?.()
+    })
+  }
+
+  useEffect(() => {
+    still.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (still.current) return
+    const tick = () => {
+      if (!busy.current && !hovered.current && !document.hidden) Math.random() < 0.4 ? emoteThen() : relocate()
+      later(cycle * (0.8 + Math.random() * 0.4), tick)
+    }
+    later(cycle + order * 1700, tick)
+    const all = timers.current
+    return () => all.forEach(clearTimeout)
+  }, [])
+
+  const found = () => {
+    if (still.current || busy.current) return
+    emoteThen(relocate)
   }
   return (
     <span
       aria-hidden="true"
       title={name}
       className="peek"
-      data-caught={caught || undefined}
-      onPointerDown={tap}
-      style={{ left: at, '--o': `${order * 180}ms`, '--cycle': `${cycle}ms`, '--sneak-at': `${-cycle * 0.37 * (order + 1)}ms` }}
+      data-ducked={ducked || undefined}
+      data-emote={emoting ? emote : undefined}
+      onPointerEnter={(e) => {
+        if (e.pointerType !== 'mouse') return
+        hovered.current = true
+        found()
+      }}
+      onPointerLeave={() => (hovered.current = false)}
+      onPointerDown={(e) => e.pointerType !== 'mouse' && found()}
+      style={{ left: spots[spot], '--peek': peek, '--o': `${order * 180}ms` }}
     >
       <span className="peek-rise">
         <span className="peek-duck">
-          <span className="peek-sneak">
+          <span key={emoting} className="peek-body">
             <Mascot name={name} size="100%" />
           </span>
         </span>
       </span>
+      {emoting > 0 && emote === 'wave' && (
+        <span key={emoting} className="peek-paw">
+          <Sprite map={PAW} colors={PAW_COLORS} />
+        </span>
+      )}
+      {emoting > 0 && emote === 'heart' && (
+        <span key={emoting} className="peek-heart">
+          <Sprite map={HEART} colors={HEART_COLORS} />
+        </span>
+      )}
     </span>
   )
 }
