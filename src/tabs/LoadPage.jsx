@@ -115,7 +115,7 @@ function panTo(to) {
  * The landing's one input: a public GitHub repository. The server turns it into the same log format as a paste.
  * `onDemo` plays the sample, for someone without a repository in mind.
  */
-function GitHubLoader({ onLoad, onDemo }) {
+function GitHubLoader({ onLoad, onDemo, onLimited }) {
   const [repo, setRepo] = useState('')
   const [state, setState] = useState({ status: 'idle' })
   const request = useRef(null)
@@ -145,6 +145,13 @@ function GitHubLoader({ onLoad, onDemo }) {
     try {
       const res = await fetch(`/api/github?repo=${encodeURIComponent(input)}`, { signal: controller.signal })
       const data = await res.json().catch(() => ({}))
+      // GitHub's hourly limit is shared by every visitor: not their mistake, and the git log way in has no limit, so
+      // it opens the steps for that instead of leaving them at an error
+      if (res.status === 429) {
+        setState({ status: 'limited' })
+        onLimited()
+        return
+      }
       if (!res.ok) throw new Error(data.error || 'Loading from GitHub failed. Try again in a moment.')
       setState({ status: 'idle' })
       onLoad(data.text, data.name, { source: 'github', truncated: data.truncated })
@@ -197,6 +204,10 @@ function GitHubLoader({ onLoad, onDemo }) {
       <p id="githubRepoHelp" className="m-0 min-h-5 text-xs text-muted" aria-live="polite">
         {loading ? (
           `Reading ${state.label} from GitHub… big repositories take up to 15 seconds.`
+        ) : state.status === 'limited' ? (
+          <span role="status" className="text-soft">
+            GitHub’s hourly limit is used up for now. You can still load it: run the command below in your copy and drop the file.
+          </span>
         ) : state.status === 'error' || invalid ? (
           <span role="alert" className="text-danger">{state.message}</span>
         ) : (
@@ -876,7 +887,7 @@ export default function LoadPage({ error, onLoad, onWatchDemo }) {
           </div>
 
           <div {...rise(440)} className={`flex max-w-[36rem] flex-col gap-5 ${riseClass}`}>
-            <GitHubLoader onLoad={onLoad} onDemo={() => playDemo(null)} />
+            <GitHubLoader onLoad={onLoad} onDemo={() => playDemo(null)} onLimited={() => setPrivateRepo(true)} />
           </div>
 
           <div {...rise(520)} className={`flex max-w-[36rem] flex-col ${riseClass}`}>

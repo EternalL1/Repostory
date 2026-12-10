@@ -7,7 +7,8 @@ const STATUS: Record<GitHubError['code'], number> = { 'bad-input': 400, 'not-fou
 
 /**
  * A public GitHub repository's history in the app's git log format: GET /api/github?repo=owner/name.
- * Answers are cached by Vercel's CDN for 10 minutes per repository, so loading a popular repo again costs GitHub nothing.
+ * Answers are cached by Vercel's CDN for 6 hours per repository (and served stale for a day while one refreshes), so
+ * loading a repo someone else just loaded costs GitHub nothing: one shared token goes a long way.
  */
 export async function GET(request: Request) {
   const input = new URL(request.url).searchParams.get('repo') ?? ''
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
 
   try {
     const log = await fetchRepoLog(repo.owner, repo.name, token)
-    return Response.json(log, { headers: { 'cache-control': 'public, s-maxage=600, stale-while-revalidate=3600' } })
+    return Response.json(log, { headers: { 'cache-control': 'public, s-maxage=21600, stale-while-revalidate=86400' } })
   } catch (e) {
     if (e instanceof GitHubError) {
       if (e.code === 'not-configured' || e.code === 'upstream') console.error('github:', e.code, e.message)
