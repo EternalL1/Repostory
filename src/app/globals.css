@@ -254,14 +254,14 @@ body {
 .peek {
   position: absolute;
   bottom: 0;
-  width: 40px;
+  width: 56px;
   aspect-ratio: 1;
   translate: -50% 0;
   clip-path: inset(-100% -100% 0 -100%);
 }
 @media (max-width: 639.98px) {
   .peek {
-    width: 32px;
+    width: 44px;
   }
 }
 .peek > span,
@@ -290,23 +290,24 @@ body {
 /* Emotes. The owl tilts its head side to side, pivoting on the line ("who?") */
 @keyframes peek-tilt {
   0%, 100% { transform: none; }
-  20% { transform: rotate(-12deg); }
-  50% { transform: rotate(10deg); }
-  75% { transform: rotate(-5deg); }
+  15%, 35% { transform: rotate(-16deg); }
+  55%, 75% { transform: rotate(14deg); }
+  90% { transform: rotate(-4deg); }
 }
 .peek[data-emote="tilt"] .peek-body {
   transform-origin: 50% calc(100% - var(--peek, 45%));
-  animation: peek-tilt 1000ms var(--ease-in-out-strong);
+  animation: peek-tilt 1600ms var(--ease-in-out-strong);
 }
 /* the cat's paw comes up from behind the line beside its head, waves three times and goes back down */
 @keyframes peek-wave {
   0% { transform: translateY(100%); }
-  18% { transform: none; }
-  30% { transform: rotate(16deg); }
-  42% { transform: rotate(-10deg); }
-  54% { transform: rotate(16deg); }
-  66% { transform: rotate(-10deg); }
-  78% { transform: none; }
+  14% { transform: none; }
+  26% { transform: rotate(24deg); }
+  38% { transform: rotate(-14deg); }
+  50% { transform: rotate(24deg); }
+  62% { transform: rotate(-14deg); }
+  74% { transform: rotate(24deg); }
+  84% { transform: none; }
   100% { transform: translateY(100%); }
 }
 .peek-paw {
@@ -315,21 +316,22 @@ body {
   left: 88%;
   width: 37.5%; /* 6 of the mascot's 16 pixels */
   transform-origin: 50% 100%;
-  animation: peek-wave 1500ms var(--ease-in-out-strong) both;
+  animation: peek-wave 2200ms var(--ease-in-out-strong) both;
 }
 /* a heart pops up over the bird, never from nothing, and floats off */
 @keyframes peek-heart {
-  0% { opacity: 0; transform: translateY(4px) scale(0.6); }
-  25% { opacity: 1; transform: none; }
-  70% { opacity: 1; transform: translateY(-4px); }
-  100% { opacity: 0; transform: translateY(-10px); }
+  0% { opacity: 0; transform: translateY(6px) scale(0.6); }
+  15% { opacity: 1; transform: scale(1.1); }
+  25% { transform: none; }
+  75% { opacity: 1; transform: translateY(-6px); }
+  100% { opacity: 0; transform: translateY(-14px); }
 }
 .peek-heart {
   position: absolute;
-  top: -6%;
-  left: 62%;
-  width: 43.75%; /* 7 of the mascot's 16 pixels */
-  animation: peek-heart 1200ms var(--ease-out-strong) both;
+  top: -14%;
+  left: 60%;
+  width: 50%; /* 8 of the mascot's 16 pixels */
+  animation: peek-heart 2000ms var(--ease-out-strong) both;
 }
 [data-reveal="armed"] .reveal-rise:not([data-in]) .reveal-dot {
   opacity: 0;

@@ -607,11 +607,11 @@ const PAW = ['.KKKK.', 'KGGGGK', 'KPGGPK', 'KGGGGK', 'KGPPGK', 'KGPPGK', 'KGGGGK
 const PAW_COLORS = { K: '#1a1028', G: '#7c7a8c', P: '#ff7eb6' }
 const HEART = ['.RR.RR.', 'RRRRRRR', 'RRRRRRR', '.RRRRR.', '..RRR..', '...R...']
 const HEART_COLORS = { R: '#ff5c8a' }
-const EMOTE_MS = 1500 // the longest emote in globals.css (peek-wave)
+const EMOTE_MS = 2200 // the longest emote in globals.css (peek-wave)
 
 /**
  * A mascot hiding behind a section's rule, its head over the line (how much shows is its own: the cat's whole head).
- * It peeks up once the rule has drawn (peek-rise). Then it plays: every so often it either emotes or ducks under the
+ * It peeks up once the rule has drawn (peek-rise) and greets you with its emote. Then it plays: every so often it either emotes or ducks under the
  * line, slips along it out of sight and comes up at another spot. Find it (hover, or tap on a phone) and it emotes at
  * you, then sneaks off to hide somewhere else. Decoration only: hidden from screen readers, never over any text, and
  * with reduced motion it simply peeks where it is.
@@ -620,6 +620,7 @@ function Peek({ name, spots, peek, emote, cycle, order }) {
   const [spot, setSpot] = useState(0)
   const [ducked, setDucked] = useState(false)
   const [emoting, setEmoting] = useState(0) // a count, so the same emote replays from its start
+  const self = useRef(null)
   const busy = useRef(false)
   const hovered = useRef(false)
   const still = useRef(true)
@@ -651,9 +652,23 @@ function Peek({ name, spots, peek, emote, cycle, order }) {
       if (!busy.current && !hovered.current && !document.hidden) Math.random() < 0.4 ? emoteThen() : relocate()
       later(cycle * (0.8 + Math.random() * 0.4), tick)
     }
-    later(cycle + order * 1700, tick)
+    // the first time it's in view: once it has risen over the line (peek-rise's delay and duration), it greets you,
+    // so everyone sees its emote at least once; after that it plays on its own beat
+    const first = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return
+        first.disconnect()
+        later(1400 + order * 300, () => !busy.current && emoteThen())
+        later(1400 + EMOTE_MS + cycle, tick)
+      },
+      { rootMargin: '0px 0px -15% 0px' },
+    )
+    first.observe(self.current)
     const all = timers.current
-    return () => all.forEach(clearTimeout)
+    return () => {
+      first.disconnect()
+      all.forEach(clearTimeout)
+    }
   }, [])
 
   const found = () => {
@@ -662,6 +677,7 @@ function Peek({ name, spots, peek, emote, cycle, order }) {
   }
   return (
     <span
+      ref={self}
       aria-hidden="true"
       title={name}
       className="peek"
