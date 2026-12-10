@@ -44,7 +44,7 @@ function SideCard({ id, label, color, value, options, onChange, summary, name })
         </select>
       </span>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="type-display text-3xl tabular-nums leading-none" style={{ color }}>
+        <span className="type-display text-3xl leading-none" style={{ color }}>
           {summary.count.toLocaleString('en-US')}
         </span>
         <span className="text-sm text-soft">{summary.count === 1 ? 'commit' : 'commits'} only here</span>
@@ -91,7 +91,7 @@ function Row({ commit, color, find, current, selected, onSelect }) {
       <span className="flex-none truncate text-xs text-muted max-xl:hidden" style={{ maxWidth: '9rem' }}>
         <Highlight text={commit.author} query={q} current={current} />
       </span>
-      <span className="flex-none font-mono text-xs tabular-nums text-muted">{commit.date?.slice(11, 16)}</span>
+      <span className="flex-none text-xs text-muted">{commit.date?.slice(11, 16)}</span>
     </button>
   )
 }
@@ -133,7 +133,7 @@ function FindBar({ value, onChange, count, at, onStep, note }) {
           className={`${fieldClass} w-full bg-panel pl-8 ${value.trim() && !count ? 'border-danger' : ''}`}
         />
       </div>
-      <span aria-live="polite" className={`whitespace-nowrap text-xs tabular-nums ${count || !value.trim() ? 'text-muted' : 'text-danger'}`}>
+      <span aria-live="polite" className={`whitespace-nowrap text-xs ${count || !value.trim() ? 'text-muted' : 'text-danger'}`}>
         {status}
       </span>
       {value.trim() && (
@@ -412,7 +412,7 @@ export default function ComparePage({ model, comparison: pick, onChange }) {
                     <div key={x.side} data-side={x.side} className={`sticky ${BELOW_FIND} z-[1] items-center gap-2 border-b border-line bg-ink pt-1 pb-2 text-sm font-semibold max-sm:hidden sm:flex`}>
                       <Dot color={x.color} />
                       <span className="min-w-0 truncate">Only in <span className="font-mono">{x.name}</span></span>
-                      <span className="ml-auto text-xs font-normal tabular-nums text-muted">{x.count.toLocaleString('en-US')}</span>
+                      <span className="ml-auto text-xs font-normal text-muted">{x.count.toLocaleString('en-US')}</span>
                     </div>
                   ))}
                   {sides.map((x) =>
@@ -425,7 +425,7 @@ export default function ComparePage({ model, comparison: pick, onChange }) {
 
                   {timeline.days.map((d) => (
                     <div key={d.day} className="contents">
-                      <p className={`col-span-full m-0 mt-4 mb-1 flex items-center gap-3 text-xs text-muted ${d.rows.some((r) => r.side === mobileSide) ? '' : 'max-sm:hidden'}`}>
+                      <p className={`type-eyebrow col-span-full m-0 mt-4 mb-1 flex items-center gap-3 text-muted ${d.rows.some((r) => r.side === mobileSide) ? '' : 'max-sm:hidden'}`}>
                         {formatDate(d.day, { year: true }) || 'No date'}
                         <span className="h-px flex-1 bg-line" />
                       </p>

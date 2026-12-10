@@ -436,8 +436,8 @@ function PeoplePicker({ people, removed, onChange }) {
   return (
     <section aria-labelledby="peopleTitle" className="mt-8">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 id="peopleTitle" className="m-0 text-sm font-medium">People in this Story</h2>
-        <span className="text-xs tabular-nums text-muted">
+        <h2 id="peopleTitle" className="type-display m-0 text-base">People in this Story</h2>
+        <span className="text-xs text-muted">
           {kept} of {people.length}
         </span>
         {removed.size > 0 && (
@@ -457,7 +457,7 @@ function PeoplePicker({ people, removed, onChange }) {
                 title={`Keep only ${p.name}`}
                 className={`press cursor-pointer rounded-l-full py-1 pl-2.5 pr-1.5 hover:text-fg ${out ? 'line-through decoration-1' : ''}`}
               >
-                {p.name} <span className="tabular-nums text-muted">{p.commits}</span>
+                {p.name} <span className="text-muted">{p.commits}</span>
               </button>
               <button
                 type="button"
@@ -563,7 +563,7 @@ export function StoryView({ stats, shared = false, autoPlay = false, people = nu
           {chapters.map((c, i) => (
             <li key={c.id} className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-soft">
               <span aria-hidden="true" className="size-2 rounded-[2px]" style={{ background: c.theme.bg, boxShadow: 'inset 0 0 0 1px var(--color-line-strong)' }} />
-              <span className="tabular-nums text-muted">{i + 1}</span>
+              <span className="text-muted">{i + 1}</span>
               {c.label}
             </li>
           ))}

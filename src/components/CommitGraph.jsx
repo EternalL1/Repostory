@@ -269,7 +269,7 @@ export default function CommitGraph({ model, selected, onSelect, mode = 'normal'
                   <span className="w-[104px] flex-none truncate text-xs text-muted max-md:hidden">
                     <Highlight text={c.author} query={q} current={findCurrent === c.hash} />
                   </span>
-                  <span className="w-[48px] flex-none text-right text-xs tabular-nums text-muted">{formatDate(c.date)}</span>
+                  <span className="w-[48px] flex-none text-right text-xs text-muted">{formatDate(c.date)}</span>
                 </>
               )}
             </span>

@@ -92,7 +92,7 @@ function Inspector({ model, commit, onGo, onSetCompare }) {
 
       {commit.files.length > 0 && (
         <div>
-          <h3 className="m-0 mb-2 text-xs font-medium text-muted">
+          <h3 className="type-eyebrow m-0 mb-2 text-muted">
             {commit.files.length} {commit.files.length === 1 ? 'file' : 'files'} changed
           </h3>
           <ul className="m-0 flex max-h-56 list-none flex-col overflow-auto p-0 font-mono text-xs">
@@ -310,11 +310,11 @@ export default function GraphPage({ model, selected, onSelect, onSetCompare }) {
             <Dot color={COL.path} />
             Longest path
           </Button>
-          {matchCount != null && <span className="text-xs tabular-nums text-muted">{matchCount} shown</span>}
+          {matchCount != null && <span className="text-xs text-muted">{matchCount} shown</span>}
           <HoverCard
             className="ml-auto max-md:hidden"
             trigger={
-              <button type="button" className="flex min-h-8 cursor-default items-center gap-1.5 rounded-lg px-2 text-xs tabular-nums text-muted hover:text-subtle">
+              <button type="button" className="flex min-h-8 cursor-default items-center gap-1.5 rounded-lg px-2 text-xs text-muted hover:text-subtle">
                 {model.truncated ? `newest ${s.commits}` : s.commits} commits · {s.merges} {s.merges === 1 ? 'merge' : 'merges'}
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                   <circle cx="12" cy="12" r="9" />
@@ -326,7 +326,7 @@ export default function GraphPage({ model, selected, onSelect, onSetCompare }) {
             <dl className="m-0 grid grid-cols-[36px_minmax(0,1fr)] gap-x-3 gap-y-2">
               {statRows.map(([v, label, hint]) => (
                 <div key={label} className="contents">
-                  <dt className="text-right text-sm font-semibold tabular-nums text-fg">{v}</dt>
+                  <dt className="text-right text-sm font-semibold text-fg">{v}</dt>
                   <dd className="m-0">
                     <div className="text-sm text-fg">{label}</div>
                     <div className="text-xs text-muted">{hint}</div>
