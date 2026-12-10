@@ -185,7 +185,7 @@
   from { opacity: 0; }
 }
 .story-deal-in {
-  animation: story-deal-in 220ms ease-out both;
+  animation: story-deal-in 220ms var(--ease-out-strong) both;
   animation-delay: var(--d, 0ms);
 }
 .story-deal {
