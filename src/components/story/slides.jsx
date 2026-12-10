@@ -63,7 +63,7 @@ const Sub = ({ children, delay = 400, className = '', bg = null }) => (
   </p>
 )
 const Big = ({ children, delay = 150, size = 24 }) => (
-  <div className="story-pop font-extrabold tabular-nums" style={{ ...d(delay), fontSize: u(size), lineHeight: 0.95, letterSpacing: '-0.045em', margin: `${u(2)} 0` }}>
+  <div className="story-pop font-extrabold" style={{ ...d(delay), fontSize: u(size), lineHeight: 0.95, letterSpacing: '-0.045em', margin: `${u(2)} 0` }}>
     {children}
   </div>
 )
@@ -158,7 +158,7 @@ function Busiest({ s }) {
               <Identicon name={p.name} style={{ width: u(22), height: u(22), display: 'block' }} />
               <div className="flex items-baseline justify-between font-bold" style={{ fontSize: u(3.4), marginTop: u(1.4), gap: u(1), width: u(22) }}>
                 <span className="truncate">{firstName(p.name)}</span>
-                <span className="tabular-nums" style={{ color: STAMP }}>×{p.commits}</span>
+                <span style={{ color: STAMP }}>×{p.commits}</span>
               </div>
             </div>
             {/* the pin */}
@@ -288,7 +288,7 @@ function Streak({ s }) {
         <span key={i} className="absolute" style={{ left: `${x}%`, top: u(y + 50), width: u(big ? 0.9 : 0.6), height: u(big ? 0.9 : 0.6), background: '#fff', opacity: big ? 0.8 : 0.5 }} />
       ))}
       <div className="absolute inset-x-0 text-center" style={{ top: u(17), padding: `0 ${u(8)}` }}>
-        <div className="story-pop font-extrabold tabular-nums" style={{ ...d(flare + 400), fontSize: u(30), lineHeight: 0.9, color: '#ffd23f', textShadow: `0 0 ${u(6)} rgba(255,138,31,0.6)` }}>{len}</div>
+        <div className="story-pop font-extrabold" style={{ ...d(flare + 400), fontSize: u(30), lineHeight: 0.9, color: '#ffd23f', textShadow: `0 0 ${u(6)} rgba(255,138,31,0.6)` }}>{len}</div>
         <Headline delay={flare + 550} size={7.6}>days by the fire</Headline>
         <p className="story-rise m-0 font-medium text-balance" style={{ ...d(flare + 700), fontSize: u(4.2), lineHeight: 1.35, marginTop: u(2), opacity: 0.85 }}>
           {isSolo(s) ? 'You' : 'The team'} kept it going, {streakDates(from, to, s.cal.spanDays > 366)}.
@@ -632,8 +632,8 @@ function Contributors({ s, theme }) {
             <div className="story-rise w-full truncate text-center font-bold" style={{ ...d(750 + k * 120), fontSize: u(4.2), marginTop: u(2) }}>{firstName(top[i].name)}</div>
             <div className="story-block flex w-full flex-col items-center" style={{ ...d(300 + k * 120), height: u(PODIUM[i].height), marginTop: u(1.5), background: PODIUM[i].color, color: '#0a2a1c', borderRadius: `${u(1.5)} ${u(1.5)} 0 0` }}>
               <span className="font-extrabold" style={{ fontSize: u(11), lineHeight: 1, marginTop: u(3) }}>{i + 1}</span>
-              <span className="font-bold tabular-nums" style={{ fontSize: u(3.6), marginTop: u(2.5) }}>{fmt(top[i].commits)} commits</span>
-              <span className="font-medium tabular-nums opacity-75" style={{ fontSize: u(3.2) }}>{pct(top[i].share)}%</span>
+              <span className="font-bold" style={{ fontSize: u(3.6), marginTop: u(2.5) }}>{fmt(top[i].commits)} commits</span>
+              <span className="font-medium opacity-75" style={{ fontSize: u(3.2) }}>{pct(top[i].share)}%</span>
             </div>
           </div>
         ))}
@@ -658,14 +658,14 @@ function Files({ s, theme }) {
         <ol className="m-0 list-none p-0" style={{ marginTop: u(5) }}>
           {s.hotspots.map((f, i) => (
             <li key={f.path} className="story-rise flex items-baseline" style={{ ...d(400 + i * 130), gap: u(3.5), marginTop: u(3.2) }}>
-              <span className="font-extrabold tabular-nums" style={{ fontSize: u(6.4), width: u(5) }}>{i + 1}</span>
+              <span className="font-extrabold" style={{ fontSize: u(6.4), width: u(5) }}>{i + 1}</span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-mono font-medium" style={{ fontSize: u(4.2) }}>{basename(f.path)}</span>
                 {dirname(f.path) && (
                   <span className="block truncate font-mono opacity-60" style={{ fontSize: u(3) }}>{dirname(f.path)}/</span>
                 )}
               </span>
-              <span className="font-bold tabular-nums" style={{ fontSize: u(3.6) }}>{f.changes}×</span>
+              <span className="font-bold" style={{ fontSize: u(3.6) }}>{f.changes}×</span>
             </li>
           ))}
         </ol>
@@ -696,7 +696,7 @@ function Languages({ s }) {
         <span className="min-w-0 truncate">{top.name}</span>
       </div>
       <Sub delay={BEAT + 300}>
-        <span className="font-extrabold tabular-nums">{share}%</span> of code changes.{top.share >= 0.97 ? ' Loyal to the end.' : ''}
+        <span className="font-extrabold">{share}%</span> of code changes.{top.share >= 0.97 ? ' Loyal to the end.' : ''}
       </Sub>
       {langs.length > 1 && (
         <>
@@ -714,7 +714,7 @@ function Languages({ s }) {
               <li key={l.name} className="story-rise flex items-center font-bold" style={{ ...d(barAt + 250 + i * 90), gap: u(2.5), fontSize: u(4.4), marginTop: u(2) }}>
                 <span aria-hidden="true" style={{ width: u(3), height: u(3), background: color(l, i), borderRadius: u(0.5) }} />
                 <span className="min-w-0 flex-1 truncate">{l.name}</span>
-                <span className="tabular-nums opacity-70">{pct(l.share)}%</span>
+                <span className="opacity-70">{pct(l.share)}%</span>
               </li>
             ))}
           </ol>
@@ -768,7 +768,7 @@ export function Summary({ s, animate = true, actions = false }) {
           <ol className="m-0 list-none p-0" style={{ marginTop: u(1.5) }}>
             {s.top.map((t, i) => (
               <li key={t.name} className="truncate font-bold" style={{ fontSize: u(4), lineHeight: 1.5 }}>
-                {!isSolo(s) && <span className="inline-block tabular-nums" style={{ width: u(5) }}>{i + 1}</span>}
+                {!isSolo(s) && <span className="inline-block" style={{ width: u(5) }}>{i + 1}</span>}
                 {t.name}
               </li>
             ))}
@@ -785,7 +785,7 @@ export function Summary({ s, animate = true, actions = false }) {
               const folder = cut > 0 ? (label.length <= SUMMARY_FILE_CHARS ? label.slice(0, cut - 1) : '…') : ''
               return (
                 <li key={s.hotspots[i].path} className="truncate font-bold" style={{ fontSize: u(4), lineHeight: 1.5 }}>
-                  <span className="inline-block tabular-nums" style={{ width: u(5) }}>{i + 1}</span>
+                  <span className="inline-block" style={{ width: u(5) }}>{i + 1}</span>
                   {folder && <span className="opacity-60">{folder}/</span>}
                   {name}
                 </li>
@@ -795,11 +795,11 @@ export function Summary({ s, animate = true, actions = false }) {
         </div>
         <div className={a} style={d(450)}>
           <div className="font-medium opacity-70" style={{ fontSize: u(3.4) }}>Commits</div>
-          <div className="font-extrabold tabular-nums" style={{ fontSize: u(9), letterSpacing: '-0.03em' }}>{fmt(s.commits)}</div>
+          <div className="font-extrabold" style={{ fontSize: u(9), letterSpacing: '-0.03em' }}>{fmt(s.commits)}</div>
         </div>
         <div className={a} style={d(550)}>
           <div className="font-medium opacity-70" style={{ fontSize: u(3.4) }}>Days in the green</div>
-          <div className="font-extrabold tabular-nums" style={{ fontSize: u(9), letterSpacing: '-0.03em', color: GREENS[4] }}>{s.cal ? fmt(s.cal.activeDays) : '—'}</div>
+          <div className="font-extrabold" style={{ fontSize: u(9), letterSpacing: '-0.03em', color: GREENS[4] }}>{s.cal ? fmt(s.cal.activeDays) : '—'}</div>
         </div>
       </div>
       <div className={`${a} mt-auto flex items-center justify-between`} style={{ ...d(650), fontSize: u(3.4) }}>

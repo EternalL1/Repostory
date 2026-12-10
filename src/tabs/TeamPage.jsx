@@ -10,7 +10,7 @@ import { PixelBolt, PixelCalendar, PixelFire } from '../components/pixel'
 function DayFigure({ value, unit = null, label, icon = null }) {
   return (
     <div className="min-w-0">
-      <div className="flex items-center gap-2 whitespace-nowrap type-display text-2xl leading-tight tabular-nums sm:text-3xl">
+      <div className="flex items-center gap-2 whitespace-nowrap type-display text-2xl leading-tight sm:text-3xl">
         {icon}
         {value}
         {unit && <span className="text-base font-medium tracking-normal text-soft">{unit}</span>}
@@ -110,7 +110,7 @@ export default function TeamPage({ model }) {
                   <div className="h-1.5 rounded-full bg-panel-2">
                     <div className="h-1.5 rounded-full" style={{ width: `${(a.commits / maxCommits) * 100}%`, background: colorOf(a.name) }} />
                   </div>
-                  <div className="text-right text-sm font-medium tabular-nums">{a.commits}</div>
+                  <div className="text-right text-sm font-medium">{a.commits}</div>
                 </>
               )
               const grid = 'grid w-full grid-cols-[minmax(0,180px)_minmax(0,1fr)_32px] items-center gap-4 rounded-md px-2 py-1.5'
@@ -221,7 +221,7 @@ export default function TeamPage({ model }) {
                           <div className="h-1 flex-1 rounded-full bg-panel-2" aria-hidden="true">
                             <div className="h-1 rounded-full bg-soft" style={{ width: `${(f.changes / maxChanges) * 100}%` }} />
                           </div>
-                          <span className="w-6 text-right text-xs tabular-nums">{f.changes}</span>
+                          <span className="w-6 text-right text-xs">{f.changes}</span>
                         </div>
                       </td>
                       <td className={`truncate py-2 text-right text-xs ${single ? 'text-branch-b' : 'text-soft'}`}>
@@ -247,7 +247,7 @@ export default function TeamPage({ model }) {
                     <path d="M0 5h24M20 1.5l4 3.5-4 3.5" style={{ stroke: COL.muted }} strokeWidth="1.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                   <span className="min-w-0 truncate text-fg">{f.into}</span>
-                  <span className="ml-auto flex-none font-sans tabular-nums text-muted">{f.count}×</span>
+                  <span className="ml-auto flex-none font-sans text-muted">{f.count}×</span>
                 </li>
               ))}
             </ul>

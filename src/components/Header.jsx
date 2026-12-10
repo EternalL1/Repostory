@@ -289,9 +289,9 @@ export default function Header({ tab, onTab, model }) {
           <div className="ml-auto flex min-w-0 items-center gap-2 text-xs text-muted max-sm:order-last max-sm:ml-0 max-sm:basis-full">
             <span className="truncate font-mono text-subtle">{model.name}</span>
             <span aria-hidden="true">·</span>
-            <span className="whitespace-nowrap tabular-nums">{model.stats.commits} commits</span>
+            <span className="whitespace-nowrap">{model.stats.commits} commits</span>
             <span aria-hidden="true" className="max-sm:hidden">·</span>
-            <span className="whitespace-nowrap tabular-nums max-sm:hidden">
+            <span className="whitespace-nowrap max-sm:hidden">
               {model.authorCount} {model.authorCount === 1 ? 'author' : 'authors'}
             </span>
           </div>
