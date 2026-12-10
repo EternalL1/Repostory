@@ -243,24 +243,71 @@ body {
   transition: clip-path 500ms var(--ease-out-strong);
   transition-delay: calc(var(--d, 0ms) + 300ms);
 }
-/* the Share step's mascots land one after another (--m) once the step is up, rising a little, never from nothing */
-.reveal-mascot {
-  transition:
-    opacity 300ms var(--ease-out-strong),
-    transform 300ms var(--ease-out-strong);
-  transition-delay: calc(var(--d, 0ms) + 200ms + var(--m, 0ms));
-}
 @media (max-width: 639.98px) {
   .reveal-dot {
     transition-delay: 200ms;
   }
-  .reveal-mascot {
-    transition-delay: calc(200ms + var(--m, 0ms));
+}
+/* Hide-and-seek: the mascots hide behind the sections' rules (LoadPage's Peek). The box sits on the rule and clips at
+   it, so a mascot below the line is out of sight; peeking, the top 55% shows: ears, eyes, the top of a head */
+.peek {
+  position: absolute;
+  bottom: 0;
+  width: 40px;
+  aspect-ratio: 1;
+  translate: -50% 0;
+  overflow: hidden;
+}
+@media (max-width: 639.98px) {
+  .peek {
+    width: 32px;
   }
 }
-[data-reveal="armed"] .reveal-rise:not([data-in]) .reveal-mascot {
-  opacity: 0;
-  transform: translateY(8px) scale(0.9);
+.peek > span,
+.peek > span > span,
+.peek > span > span > span {
+  display: block;
+}
+/* up over the line once the rule has drawn, one after another (--o) */
+.peek-rise {
+  transform: translateY(45%);
+  transition: transform 700ms var(--ease-out-strong);
+  transition-delay: calc(450ms + var(--o, 0ms));
+}
+[data-reveal="armed"] .peek:not([data-in]) .peek-rise {
+  transform: translateY(100%);
+}
+/* now and then it ducks and comes back, each on its own beat, so they never all go at once */
+@keyframes peek-sneak {
+  0%,
+  86%,
+  100% {
+    transform: none;
+    animation-timing-function: var(--ease-in-out-strong);
+  }
+  90%,
+  95% {
+    transform: translateY(60%);
+    animation-timing-function: var(--ease-in-out-strong);
+  }
+}
+.peek-sneak {
+  animation: peek-sneak var(--cycle, 12000ms) infinite;
+  animation-delay: var(--sneak-at, 0ms);
+}
+/* caught: down at once, back up slowly a moment later */
+.peek-duck {
+  transition: transform 500ms var(--ease-out-strong) 700ms;
+}
+.peek[data-caught] .peek-duck {
+  transform: translateY(70%);
+  transition: transform 160ms var(--ease-out-strong);
+}
+@media (hover: hover) and (pointer: fine) {
+  .peek:hover .peek-duck {
+    transform: translateY(70%);
+    transition: transform 160ms var(--ease-out-strong);
+  }
 }
 [data-reveal="armed"] .reveal-rise:not([data-in]) .reveal-dot {
   opacity: 0;
@@ -292,8 +339,16 @@ body {
   [data-reveal="armed"] .reveal-rise:not([data-in]) .reveal-step-line {
     clip-path: none;
   }
-  [data-reveal="armed"] .reveal-rise:not([data-in]) .reveal-mascot {
-    opacity: 1;
+  /* the mascots simply peek: no rising, sneaking or ducking (their idles hold still too) */
+  [data-reveal="armed"] .peek:not([data-in]) .peek-rise {
+    transform: translateY(45%);
+  }
+  .peek-sneak {
+    animation: none;
+  }
+  .peek-duck,
+  .peek:hover .peek-duck,
+  .peek[data-caught] .peek-duck {
     transform: none;
   }
   .reveal-rise {
