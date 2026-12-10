@@ -481,13 +481,17 @@ const STEPS = [
   },
 ]
 
+/** The cat's eyes on its 16-pixel grid (pixelArt's Evening Hacker): each a 2×2 of green with a one-pixel pupil, drawn
+ *  again over the sprite (CatEyes) so the pupil can move; fur and lash are for the blink */
+const CAT_EYES = { at: [[4, 6], [10, 6]], white: '#a3e635', pupil: '#1a1028', fur: '#7c7a8c' }
+
 /** The coder card's creatures, playing hide-and-seek behind the sections' rules (Peek): the spots along its rule
  *  each hides at (from the left), how far below the line it sits when peeking (the rest shows: the owl and the bird
  *  to the eyes and beak, the cat its whole head), its emote, and its own beat, so they never move at once */
 const HIDING = {
   featuresTitle: [{ name: 'Night Owl', spots: ['86%', '58%', '30%'], peek: '45%', emote: 'tilt', cycle: 9000 }],
   howTitle: [{ name: 'Early Bird', spots: ['22%', '50%', '80%'], peek: '45%', emote: 'heart', cycle: 10500 }],
-  questionsTitle: [{ name: 'Evening Hacker', spots: ['64%', '14%', '40%', '90%'], peek: '28%', emote: 'wave', cycle: 8000 }],
+  questionsTitle: [{ name: 'Evening Hacker', spots: ['64%', '14%', '40%', '90%'], peek: '28%', emote: 'wave', cycle: 8000, eyes: CAT_EYES }],
 }
 
 /** What people ask before they paste anything. Every answer is checked against the app (the limits come from
@@ -595,6 +599,52 @@ function RevealSection({ id, title, first = false, children }) {
 
 const itemText = 'm-0 mt-1.5 text-sm leading-relaxed text-soft text-pretty'
 
+/**
+ * The cat's eyes, moving. With a mouse the pupils look toward the pointer (left or right of the cat, above or below
+ * its eyes), so it watches you hunt for it; without one they glance around on their own (peek-glance). Either way
+ * it blinks now and then (peek-cat-blink). A pupil moves a whole pixel, never between, like the rest of the art.
+ */
+function CatEyes({ eyes, watch }) {
+  const [look, setLook] = useState(null) // [dx, dy] within the 2×2 eye; null: glance on its own
+  const box = useRef(null)
+  useEffect(() => {
+    if (!watch) return
+    let frame = 0
+    let last = ''
+    const move = (e) => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        const r = box.current?.getBoundingClientRect()
+        if (!r) return
+        const next = [e.clientX < r.left + r.width / 2 ? 0 : 1, e.clientY < r.top + r.height * 0.42 ? 0 : 1]
+        if (next.join() !== last) setLook(next)
+        last = next.join()
+      })
+    }
+    window.addEventListener('pointermove', move, { passive: true })
+    return () => {
+      window.removeEventListener('pointermove', move)
+      cancelAnimationFrame(frame)
+    }
+  }, [watch])
+  const [dx, dy] = look ?? [1, 1] // as drawn: looking down and to the right
+  return (
+    <svg ref={box} viewBox="0 0 16 16" shapeRendering="crispEdges" className="absolute inset-0 block h-auto w-full">
+      {eyes.at.map(([x, y]) => (
+        <g key={x}>
+          <rect x={x} y={y} width="2" height="2" fill={eyes.white} />
+          <rect className={look ? undefined : 'peek-glance'} x={x + dx} y={y + dy} width="1" height="1" fill={eyes.pupil} />
+          <g className="peek-cat-blink">
+            <rect x={x} y={y} width="2" height="1" fill={eyes.fur} />
+            <rect x={x} y={y + 1} width="2" height="1" fill={eyes.pupil} />
+          </g>
+        </g>
+      ))}
+    </svg>
+  )
+}
+
 /** A tiny pixel sprite that fills its box's width (Pixels, in components/pixel.jsx, takes a fixed size) */
 const Sprite = ({ map, colors }) => (
   <svg viewBox={`0 0 ${map[0].length} ${map.length}`} shapeRendering="crispEdges" className="block h-auto w-full">
@@ -616,7 +666,7 @@ const EMOTE_MS = 2200 // the longest emote in globals.css (peek-wave)
  * you, then sneaks off to hide somewhere else. Decoration only: hidden from screen readers, never over any text, and
  * with reduced motion it simply peeks where it is.
  */
-function Peek({ name, spots, peek, emote, cycle, order }) {
+function Peek({ name, spots, peek, emote, cycle, order, eyes }) {
   const [spot, setSpot] = useState(0)
   const [ducked, setDucked] = useState(false)
   const [emoting, setEmoting] = useState(0) // a count, so the same emote replays from its start
@@ -624,6 +674,7 @@ function Peek({ name, spots, peek, emote, cycle, order }) {
   const busy = useRef(false)
   const hovered = useRef(false)
   const still = useRef(true)
+  const [watch, setWatch] = useState(false) // eyes follow the pointer: only with a mouse, only with motion
   const timers = useRef([])
   const later = (ms, fn) => timers.current.push(setTimeout(fn, ms))
 
@@ -648,6 +699,7 @@ function Peek({ name, spots, peek, emote, cycle, order }) {
   useEffect(() => {
     still.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (still.current) return
+    setWatch(window.matchMedia('(hover: hover) and (pointer: fine)').matches)
     const tick = () => {
       if (!busy.current && !hovered.current && !document.hidden) Math.random() < 0.4 ? emoteThen() : relocate()
       later(cycle * (0.8 + Math.random() * 0.4), tick)
@@ -696,6 +748,7 @@ function Peek({ name, spots, peek, emote, cycle, order }) {
         <span className="peek-duck">
           <span key={emoting} className="peek-body">
             <Mascot name={name} size="100%" />
+            {eyes && <CatEyes eyes={eyes} watch={watch} />}
           </span>
         </span>
       </span>
