@@ -487,11 +487,11 @@ const CAT_EYES = { at: [[4, 6], [10, 6]], white: '#a3e635', pupil: '#1a1028', fu
 
 /** The coder card's creatures, playing hide-and-seek behind the sections' rules (Peek): the spots along its rule
  *  each hides at (from the left), how far below the line it sits when peeking (the rest shows: the owl and the bird
- *  to the eyes and beak, the cat its whole head), its emote, and its own beat, so they never move at once */
+ *  to the eyes and beak, the cat its whole head) and its emote */
 const HIDING = {
-  featuresTitle: [{ name: 'Night Owl', spots: ['86%', '58%', '30%'], peek: '45%', emote: 'tilt', cycle: 9000 }],
-  howTitle: [{ name: 'Early Bird', spots: ['22%', '50%', '80%'], peek: '45%', emote: 'heart', cycle: 10500 }],
-  questionsTitle: [{ name: 'Evening Hacker', spots: ['64%', '14%', '40%', '90%'], peek: '28%', emote: 'wave', cycle: 8000, eyes: CAT_EYES }],
+  featuresTitle: [{ name: 'Night Owl', spots: ['86%', '58%', '30%'], peek: '45%', emote: 'tilt' }],
+  howTitle: [{ name: 'Early Bird', spots: ['22%', '50%', '80%'], peek: '45%', emote: 'heart' }],
+  questionsTitle: [{ name: 'Evening Hacker', spots: ['64%', '14%', '40%', '90%'], peek: '28%', emote: 'wave', eyes: CAT_EYES }],
 }
 
 /** What people ask before they paste anything. Every answer is checked against the app (the limits come from
@@ -661,18 +661,18 @@ const EMOTE_MS = 2200 // the longest emote in globals.css (peek-wave)
 
 /**
  * A mascot hiding behind a section's rule, its head over the line (how much shows is its own: the cat's whole head).
- * It peeks up once the rule has drawn (peek-rise) and greets you with its emote. Then it plays: every so often it either emotes or ducks under the
- * line, slips along it out of sight and comes up at another spot. Find it (hover, or tap on a phone) and it emotes at
- * you, then sneaks off to hide somewhere else. Decoration only: hidden from screen readers, never over any text, and
+ * It peeks up once the rule has drawn (peek-rise) and greets you with its emote. Then it hides while you aren't
+ * looking: once it's scrolled out of view it ducks and moves to another spot along its rule, and pops up there when you
+ * come back, so it never stirs beside what you're reading. Find it (hover, or tap on a phone) and it emotes at you,
+ * then sneaks off to hide somewhere else. Decoration only: hidden from screen readers, never over any text, and
  * with reduced motion it simply peeks where it is.
  */
-function Peek({ name, spots, peek, emote, cycle, order, eyes }) {
+function Peek({ name, spots, peek, emote, order, eyes }) {
   const [spot, setSpot] = useState(0)
   const [ducked, setDucked] = useState(false)
   const [emoting, setEmoting] = useState(0) // a count, so the same emote replays from its start
   const self = useRef(null)
   const busy = useRef(false)
-  const hovered = useRef(false)
   const still = useRef(true)
   const [watch, setWatch] = useState(false) // eyes follow the pointer: only with a mouse, only with motion
   const timers = useRef([])
@@ -700,25 +700,29 @@ function Peek({ name, spots, peek, emote, cycle, order, eyes }) {
     still.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (still.current) return
     setWatch(window.matchMedia('(hover: hover) and (pointer: fine)').matches)
-    const tick = () => {
-      if (!busy.current && !hovered.current && !document.hidden) Math.random() < 0.4 ? emoteThen() : relocate()
-      later(cycle * (0.8 + Math.random() * 0.4), tick)
-    }
-    // the first time it's in view: once it has risen over the line (peek-rise's delay and duration), it greets you,
-    // so everyone sees its emote at least once; after that it plays on its own beat
-    const first = new IntersectionObserver(
+    let seen = false
+    const watching = new IntersectionObserver(
       ([e]) => {
-        if (!e.isIntersecting) return
-        first.disconnect()
-        later(1400 + order * 300, () => !busy.current && emoteThen())
-        later(1400 + EMOTE_MS + cycle, tick)
+        if (e.isIntersecting && !seen) {
+          // the first time it's in view: once it has risen over the line (peek-rise's delay and duration), it greets
+          // you, so everyone sees its emote at least once
+          seen = true
+          later(1400 + order * 300, () => !busy.current && emoteThen())
+        } else if (e.isIntersecting) {
+          // back in view: it pops up at the spot it moved to, a beat after you arrive
+          later(350 + order * 150, () => setDucked(false))
+        } else if (seen) {
+          // out of view: duck and move along the rule while nobody is looking
+          setDucked(true)
+          later(400, () => setSpot((s) => (s + 1 + Math.floor(Math.random() * (spots.length - 1))) % spots.length))
+        }
       },
       { rootMargin: '0px 0px -15% 0px' },
     )
-    first.observe(self.current)
+    watching.observe(self.current)
     const all = timers.current
     return () => {
-      first.disconnect()
+      watching.disconnect()
       all.forEach(clearTimeout)
     }
   }, [])
@@ -735,12 +739,7 @@ function Peek({ name, spots, peek, emote, cycle, order, eyes }) {
       className="peek"
       data-ducked={ducked || undefined}
       data-emote={emoting ? emote : undefined}
-      onPointerEnter={(e) => {
-        if (e.pointerType !== 'mouse') return
-        hovered.current = true
-        found()
-      }}
-      onPointerLeave={() => (hovered.current = false)}
+      onPointerEnter={(e) => e.pointerType === 'mouse' && found()}
       onPointerDown={(e) => e.pointerType !== 'mouse' && found()}
       style={{ left: spots[spot], '--peek': peek, '--o': `${order * 180}ms` }}
     >

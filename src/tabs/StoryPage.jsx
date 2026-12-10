@@ -255,7 +255,7 @@ export function StoryPlayer({ stats, onClose, onShare = null, origin = null, sha
         </StoryPaused.Provider>
 
         {/* chrome: progress, logo, pause, close. Fades while held so the slide can be read. */}
-        <div className={`absolute inset-x-0 top-0 z-10 px-3 pt-3 transition-opacity duration-200 ${held ? 'opacity-0' : ''}`} style={{ background: `linear-gradient(${light ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.35)'}, transparent)` }}>
+        <div className={`absolute inset-x-0 top-0 z-10 px-3 pt-3 transition-opacity duration-200 ease-out-strong ${held ? 'opacity-0' : ''}`} style={{ background: `linear-gradient(${light ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.35)'}, transparent)` }}>
           <div className="flex gap-1">
             {slides.map((s, i) => (
               <div key={s.id} className={`h-[3px] flex-1 overflow-hidden rounded-full ${light ? 'bg-black/20' : 'bg-white/30'}`}>

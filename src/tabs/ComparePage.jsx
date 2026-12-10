@@ -102,7 +102,8 @@ function Row({ commit, color, find, current, selected, onSelect }) {
  */
 function FindBar({ value, onChange, count, at, onStep, note }) {
   const status = !value.trim() ? '' : count ? `${at + 1} of ${count.toLocaleString('en-US')}` : 'No matches'
-  const step = (by) => count && onStep(by)
+  // Enter steps from the keyboard, so the match jumps into view; the arrow buttons glide it
+  const step = (by, key = false) => count && onStep(by, key)
   const arrow = 'press grid size-8 flex-none cursor-pointer place-items-center rounded-lg text-muted hover:bg-panel-2 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40'
   return (
     <div className="sticky top-[var(--header-h,53px)] z-[3] flex h-12 items-center gap-2 bg-ink px-4 sm:px-8">
@@ -120,7 +121,7 @@ function FindBar({ value, onChange, count, at, onStep, note }) {
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault()
-              step(e.shiftKey ? -1 : 1)
+              step(e.shiftKey ? -1 : 1, true)
             } else if (e.key === 'Escape') {
               if (value) onChange('')
               else e.currentTarget.blur()
@@ -278,33 +279,35 @@ export default function ComparePage({ model, comparison: pick, onChange }) {
     return timeline.days.flatMap((d) => d.rows).filter((r) => commitMatches(r.commit, q)).map((r) => ({ hash: r.commit.hash, side: r.side }))
   }, [q, view, model, timeline])
   const current = matches.length ? matches[Math.min(at, matches.length - 1)] : null
-  const goTo = (i) => {
+  // instant: the step came from typing or the keyboard, so the match jumps into view instead of gliding (keyboard
+  // actions never animate, and a glide per keystroke would chase the typing)
+  const goTo = (i, instant) => {
     const m = matches[i]
     if (!m) return
     setAt(i)
     // on a phone only one column shows: switch to the match's
     if (m.side) setMobileSide(m.side)
-    setJump({ hash: m.hash, n: (jump?.n ?? 0) + 1 })
+    setJump({ hash: m.hash, n: (jump?.n ?? 0) + 1, instant })
   }
   useEffect(() => {
     setAt(0)
     const first = matches[0]
     if (!first) return setJump(null)
     if (first.side) setMobileSide(first.side)
-    setJump((j) => ({ hash: first.hash, n: (j?.n ?? 0) + 1 }))
+    setJump((j) => ({ hash: first.hash, n: (j?.n ?? 0) + 1, instant: true }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matches])
-  // the side-by-side rows glide the match to the middle; the graph does its own (focus)
+  // the side-by-side rows bring the match to the middle (gliding only for a click); the graph does its own (focus)
   useEffect(() => {
     if (!jump || view === 'graph') return
-    document.querySelector(`[data-hash="${jump.hash}"]`)?.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' })
+    document.querySelector(`[data-hash="${jump.hash}"]`)?.scrollIntoView({ block: 'center', behavior: jump.instant || reducedMotion() ? 'auto' : 'smooth' })
   }, [jump, view])
   // the graph follows the match being looked at, else opens on the selected commit, else on the split point. The same
   // object until one of those changes; selecting in the graph itself doesn't move it
   const [opened, setOpened] = useState(null)
   useEffect(() => setOpened(selected), [view]) // eslint-disable-line react-hooks/exhaustive-deps
   const graphFocus = useMemo(
-    () => (jump ? { hash: jump.hash, n: jump.n } : opened ? { hash: opened } : base ? { hash: base.hash } : null),
+    () => (jump ? { hash: jump.hash, n: jump.n, instant: jump.instant } : opened ? { hash: opened } : base ? { hash: base.hash } : null),
     [jump, opened, base],
   )
 
@@ -354,7 +357,7 @@ export default function ComparePage({ model, comparison: pick, onChange }) {
           onChange={setFind}
           count={matches.length}
           at={Math.min(at, Math.max(0, matches.length - 1))}
-          onStep={(by) => goTo((Math.min(at, matches.length - 1) + by + matches.length) % matches.length)}
+          onStep={(by, key) => goTo((Math.min(at, matches.length - 1) + by + matches.length) % matches.length, key)}
           note={view === 'side' && timeline.hidden > 0 ? `in the newest ${LIST_LIMIT}; the Graph view finds in all` : ''}
         />
 

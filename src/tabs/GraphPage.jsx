@@ -187,7 +187,8 @@ export default function GraphPage({ model, selected, onSelect, onSetCompare }) {
   const inspector = usePanel('commit', { width: 340, min: 280, max: 560 })
   const railW = rail.open ? rail.width : 0
   const inspectorW = inspector.open ? inspector.width : 0
-  // a folded panel stays laid out at zero width and turns invisible once the column has closed, so it can animate
+  // a folded panel stays laid out at zero width, invisible. The columns snap open and shut: animating their widths
+  // would lay the whole commit list out again on every frame
   const folded = (open) => (open ? '' : 'lg:invisible')
 
   const commit = selected ? model.commits.get(selected) : null
@@ -207,9 +208,7 @@ export default function GraphPage({ model, selected, onSelect, onSetCompare }) {
 
   return (
     <div
-      className={`lg:relative lg:grid lg:h-[calc(100dvh-var(--header-h,53px))] ${
-        rail.dragging || inspector.dragging ? '' : 'transition-[grid-template-columns] duration-200 ease-out-strong'
-      }`}
+      className="lg:relative lg:grid lg:h-[calc(100dvh-var(--header-h,53px))]"
       // the graph keeps at least 400px: on a narrower window than the widths were set on, the panels give way
       style={{ gridTemplateColumns: `minmax(0,${railW}px) minmax(400px,1fr) minmax(0,${inspectorW}px)` }}
     >
@@ -217,7 +216,7 @@ export default function GraphPage({ model, selected, onSelect, onSetCompare }) {
       <aside
         id="branchRail"
         aria-label="Branches and tags"
-        className={`hidden flex-col overflow-y-auto border-r border-line py-4 transition-[visibility] duration-200 lg:flex ${folded(rail.open)}`}
+        className={`hidden flex-col overflow-y-auto border-r border-line py-4 lg:flex ${folded(rail.open)}`}
       >
         <h2 className="type-eyebrow m-0 mb-1.5 px-4 text-muted">Branches</h2>
         <ul className="m-0 list-none p-0">
@@ -365,7 +364,7 @@ export default function GraphPage({ model, selected, onSelect, onSetCompare }) {
       <aside
         id="commitInspector"
         aria-label="Selected commit"
-        className={`border-t border-line transition-[visibility] duration-200 lg:overflow-y-auto lg:border-l lg:border-t-0 ${folded(inspector.open)}`}
+        className={`border-t border-line lg:overflow-y-auto lg:border-l lg:border-t-0 ${folded(inspector.open)}`}
       >
         <Inspector model={model} commit={commit} onGo={(h) => go(h)} onSetCompare={onSetCompare} />
       </aside>

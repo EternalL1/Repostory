@@ -165,7 +165,7 @@ export function Biome({ name }) {
           viewBox={`0 0 ${W} ${H}`}
           shapeRendering="crispEdges"
           aria-hidden="true"
-          className="absolute inset-0 h-full w-full transition-opacity duration-[600ms] ease-in-out"
+          className="absolute inset-0 h-full w-full transition-opacity duration-[400ms] ease-out-strong"
           style={{ opacity: key === name ? 1 : 0 }}
         >
           {b.px.map((p, i) => <Pixel key={i} {...p} />)}
