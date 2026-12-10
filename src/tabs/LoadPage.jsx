@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import '../components/story/story.css'
 import { Backdrop } from '../components/story/art'
+import { Mascot, MASCOTS } from '../components/story/pixelArt'
 import { SlideHeading } from '../components/story/context'
 import { slidesFor } from '../components/story/slides'
 import { buildModel, GIT_LOG_FILE_COMMAND, LOG_FILE } from '../lib/git'
@@ -477,8 +478,13 @@ const STEPS = [
   {
     title: 'Share the Story',
     text: 'The highlights play back as tap-through slides. Save the last card as an image, or make a link to send.',
+    mascots: true,
   },
 ]
+
+/** The coder card's five personas, one per time of day, in the order a day runs */
+const PERSONAS = Object.keys(MASCOTS)
+const MASCOT_STAGGER = 60
 
 /** What people ask before they paste anything. Every answer is checked against the app (the limits come from
  *  lib/github.ts; the share lifetime is db/shares.ts's SHARE_TTL_DAYS): keep them true when those change. */
@@ -613,6 +619,21 @@ function MoreAbout() {
               </div>
               <h3 className="m-0 mt-1 text-base font-semibold">{step.title}</h3>
               <p className={itemText}>{step.text}</p>
+              {/* what the Story gives you: the five personas its coder card picks from, landing one after another once
+                  the step is up (reveal-mascot), then each keeps its own small idle */}
+              {step.mascots && (
+                <figure className="m-0 mt-4">
+                  <ul className="m-0 grid max-w-[18rem] list-none grid-cols-5 gap-2 p-0">
+                    {PERSONAS.map((name, m) => (
+                      <li key={name} title={name} className="reveal-mascot" style={{ '--m': `${m * MASCOT_STAGGER}ms` }}>
+                        <Mascot name={name} size="100%" />
+                        <span className="sr-only">{name}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <figcaption className="mt-2 text-xs text-muted">Which one is your team? The coder card picks.</figcaption>
+                </figure>
+              )}
             </li>
           ))}
         </ol>

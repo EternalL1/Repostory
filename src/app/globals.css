@@ -243,10 +243,24 @@ body {
   transition: clip-path 500ms var(--ease-out-strong);
   transition-delay: calc(var(--d, 0ms) + 300ms);
 }
+/* the Share step's mascots land one after another (--m) once the step is up, rising a little, never from nothing */
+.reveal-mascot {
+  transition:
+    opacity 300ms var(--ease-out-strong),
+    transform 300ms var(--ease-out-strong);
+  transition-delay: calc(var(--d, 0ms) + 200ms + var(--m, 0ms));
+}
 @media (max-width: 639.98px) {
   .reveal-dot {
     transition-delay: 200ms;
   }
+  .reveal-mascot {
+    transition-delay: calc(200ms + var(--m, 0ms));
+  }
+}
+[data-reveal="armed"] .reveal-rise:not([data-in]) .reveal-mascot {
+  opacity: 0;
+  transform: translateY(8px) scale(0.9);
 }
 [data-reveal="armed"] .reveal-rise:not([data-in]) .reveal-dot {
   opacity: 0;
@@ -277,6 +291,10 @@ body {
   }
   [data-reveal="armed"] .reveal-rise:not([data-in]) .reveal-step-line {
     clip-path: none;
+  }
+  [data-reveal="armed"] .reveal-rise:not([data-in]) .reveal-mascot {
+    opacity: 1;
+    transform: none;
   }
   .reveal-rise {
     transition: opacity 300ms var(--ease-out-strong);
