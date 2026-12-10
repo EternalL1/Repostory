@@ -269,6 +269,31 @@ body {
 .peek > span > span > span {
   display: block;
 }
+.peek-body {
+  position: relative;
+}
+/* the cat's eyes, when there's no pointer to watch: a look left, up, up the other way, back (pupils move a whole
+   pixel at a time, so step-end) */
+@keyframes peek-glance {
+  0%, 30% { transform: none; }
+  31%, 52% { transform: translateX(-1px); }
+  53%, 66% { transform: translate(-1px, -1px); }
+  67%, 82% { transform: translateY(-1px); }
+  83%, 100% { transform: none; }
+}
+.peek-glance {
+  animation: peek-glance 6400ms step-end infinite;
+}
+/* and a blink now and then: the lid (fur over a dark lash) is there for a moment */
+@keyframes peek-cat-blink {
+  0%, 92% { opacity: 0; }
+  93%, 96% { opacity: 1; }
+  97%, 100% { opacity: 0; }
+}
+.peek-cat-blink {
+  opacity: 0;
+  animation: peek-cat-blink 4600ms step-end infinite;
+}
 /* up over the line once the rule has drawn, one after another (--o) */
 .peek-rise {
   transform: translateY(var(--peek, 45%));
@@ -363,7 +388,11 @@ body {
   [data-reveal="armed"] .reveal-rise:not([data-in]) .reveal-step-line {
     clip-path: none;
   }
-  /* the mascots simply peek (Peek doesn't move them or emote; their idles hold still too) */
+  /* the mascots simply peek (Peek doesn't move them or emote; their idles hold still too, the cat's eyes open) */
+  .peek-glance,
+  .peek-cat-blink {
+    animation: none;
+  }
   [data-reveal="armed"] .peek:not([data-in]) .peek-rise {
     transform: translateY(var(--peek, 45%));
   }
